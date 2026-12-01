@@ -97,10 +97,10 @@ def cursor_move(ctx):
 
 def _cbs(ctx):
     vt = ctx.hscratch(0x20)
-    for off, name in ((0, 'Ovl5Fn00'), (4, 'Ovl5Fn04'), (8, 'Ovl5Fn08'), (0xC, 'Ovl5Fn0C'), (0x10, 'Ovl5Fn10')):
-        ctx.w32(vt + off, ctx.cb(name))
+    for off, name in ((0, 'InitBatComputer'), (4, 'ExitBatComputer'), (8, 'UpdateBatComputer'), (0xC, 'LoadMenuDataFile'), (0x10, 'DrawCommandIconStrip')):
+        ctx.w32(vt + off, ctx.sym[name])
     ctx.w32(ctx.sym['Overlay5FunctionTable'], vt)
-    ctx.rets['Ovl5Fn0C'] = lambda m: m.rng.choice([0x80100000, 0x80100400, 0])
+    ctx.rets['LoadMenuDataFile'] = lambda m: m.rng.choice([0x80100000, 0x80100400, 0])
     return vt
 
 

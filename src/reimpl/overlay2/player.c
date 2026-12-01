@@ -1573,7 +1573,7 @@ void PlayerHandler(void)
     for (i = 0; i < 9; i++) {
         u16 var = i / 3;
 
-        strcpy((char *)name, ActorKindTable[i % 3].fileName);
+        strcpy((char *)name, ActorKindTable[(u16)(i % 3)].fileName);
         name[3] = 0x4D;
         name[4] = 0;
         if (var == 1 || var == 2) {
@@ -2060,7 +2060,7 @@ void SetupPlayer(void *scene, int mode)
     b22 = a->def->b22;
     b23 = a->def->b23;
     h24 = a->def->boostTimer;
-    strcpy((char *)name, ActorKindTable[ch].fileName);
+    strcpy((char *)name, ActorKindTable[(s16)ch].fileName);
     name[3] = 0x58;
     name[4] = 0;
     SetupSfx(0, name, 2);

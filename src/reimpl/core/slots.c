@@ -75,7 +75,11 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
         }
     }
 
+#ifdef BAT_ORIGINAL_LAYOUT
+    slot = FreeSlotLists[pool].free;
+#else
     slot = pool == 0 ? NULL : FreeSlotLists[pool].free;
+#endif
     if (slot != NULL) {
         FreeSlotLists[pool].free = slot->next;
     } else {
@@ -88,7 +92,11 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
             slot->pool = 0;
         } else {
             slot->pool = pool | 0x10;
+#ifdef BAT_ORIGINAL_LAYOUT
+            slot->request = (u8 *)slot + SlotHeaderSize;
+#else
             slot->request = slot + 1;
+#endif
         }
         /* The original allocation size occupied the final stack word on first use. */
         slot->stack[8].word = size;
@@ -96,7 +104,9 @@ FileSlot *AllocFileSlot(FileCb cb, int arg)
     (slot->next = NULL);
     (slot->prev = NULL);
     slot->callback = (FileSlotFn)cb;
+#ifndef BAT_ORIGINAL_LAYOUT
     slot->savedCallback = NULL;
+#endif
     slot->sp = 0;
     slot->flags = 0;
     slot->state = 0;
@@ -110,7 +120,11 @@ void ReleaseFileSlot(FileSlot *slot)
     if (slot != NULL) {
         int pool = slot->pool & 7;
 
+#ifdef BAT_ORIGINAL_LAYOUT
+        if (slot->pool & 0x10) {
+#else
         if ((slot->pool & 0x10) && pool != 0) {
+#endif
             slot->next = FreeSlotLists[pool].free;
             FreeSlotLists[pool].free = slot;
         } else {
@@ -126,6 +140,9 @@ void FreeFileSlot(FileSlot *slot)
     if (slot != NULL) {
         if (!(slot->pool & 0x10)) {
             FreeMemory(slot->request);
+#ifdef BAT_ORIGINAL_LAYOUT
+            slot->request = (void *)0x01010101;
+#endif
         }
         FreeAlignedMemory(slot);
     }
@@ -167,7 +184,14 @@ SlotList *AllocSlotList(void)
     if (list == NULL) {
         return NULL;
     }
+#ifdef BAT_ORIGINAL_LAYOUT
+    list->head = NULL;
+    list->last = NULL;
+    list->cur = NULL;
+    list->count = 0;
+#else
     InitListCursor(list);
+#endif
     return list;
 }
 

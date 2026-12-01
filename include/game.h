@@ -251,8 +251,19 @@ typedef struct FileSlot {
         u8 *obj;
         void *request;
     };
+#ifndef BAT_ORIGINAL_LAYOUT
     FileSlotFn savedCallback;   /* Callback suspended by an actor reaction. */
+#endif
 } FileSlot;
+ORIG_SIZE(FileSlot, 0x3C);
+
+/* The callback an actor reaction suspended. The original keeps it in the actor object (MapActor, offset 0x4C). */
+#ifdef BAT_ORIGINAL_LAYOUT
+typedef FileSlotFn __attribute__((may_alias)) SavedCallbackRef;
+#define SAVED_CALLBACK(f) (*(SavedCallbackRef *)((u8 *)(f)->obj + 0x4C))
+#else
+#define SAVED_CALLBACK(f) ((f)->savedCallback)
+#endif
 
 typedef FileSlot Fsm;
 

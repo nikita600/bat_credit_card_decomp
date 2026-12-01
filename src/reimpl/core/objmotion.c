@@ -298,8 +298,8 @@ int FallingObjectState(Fsm *f)
         *timer = 6;
     } else if (f->state == 0x12) {
         f->state = obj->savedState;
-        f->callback = f->savedCallback;
-        f->savedCallback = NULL;
+        f->callback = SAVED_CALLBACK(f);
+        SAVED_CALLBACK(f) = NULL;
         StartObjectModelEffect(f, obj, obj, 0);
         return 0;
     } else if (f->state != 0x11) {
@@ -355,8 +355,8 @@ int TwoPhaseState(Fsm *f)
             (*timer)--;
             if ((s16)*timer <= 0) {
                 f->state = obj->savedState;
-                f->callback = f->savedCallback;
-                f->savedCallback = NULL;
+                f->callback = SAVED_CALLBACK(f);
+                SAVED_CALLBACK(f) = NULL;
                 PlayObjectSoundByKind(obj, obj, 2);
             }
         }
@@ -407,8 +407,8 @@ int RollingObjectState(Fsm *f)
                     f->state = 0x12;
                 } else {
                     f->state = obj->savedState;
-                    f->callback = f->savedCallback;
-                    f->savedCallback = NULL;
+                    f->callback = SAVED_CALLBACK(f);
+                    SAVED_CALLBACK(f) = NULL;
                 }
             }
         }
@@ -418,8 +418,8 @@ int RollingObjectState(Fsm *f)
         limit[2] = 0x600;
         if (FindObjectNearPoint(obj, GameSlotQueue[0], limit) == 0 && FindObjectNearPoint(obj, ObjectQueue, limit) == 0) {
             f->state = obj->savedState;
-            f->callback = f->savedCallback;
-            f->savedCallback = NULL;
+            f->callback = SAVED_CALLBACK(f);
+            SAVED_CALLBACK(f) = NULL;
             f->flags = (u8)f->flags | 0x1900;
         }
     }
@@ -571,8 +571,8 @@ int SinkAndRiseState(Fsm *f)
         obj->y += 0x11;
         if (!(obj->y < *target)) {
             f->state = obj->savedState;
-            f->callback = f->savedCallback;
-            f->savedCallback = NULL;
+            f->callback = SAVED_CALLBACK(f);
+            SAVED_CALLBACK(f) = NULL;
         }
     }
     StartObjectModelEffect(f, obj, obj, 0);
@@ -598,8 +598,8 @@ int RiseAndSinkState(Fsm *f)
         }
         if ((s16)*speed < -0x238) {
             f->state = obj->savedState;
-            f->callback = f->savedCallback;
-            f->savedCallback = NULL;
+            f->callback = SAVED_CALLBACK(f);
+            SAVED_CALLBACK(f) = NULL;
         }
     }
     StartObjectModelEffect(f, obj, obj, 0);
@@ -931,8 +931,8 @@ turn:
         }
     }
     f->state = obj->savedState;
-    f->callback = f->savedCallback;
-    f->savedCallback = NULL;
+    f->callback = SAVED_CALLBACK(f);
+    SAVED_CALLBACK(f) = NULL;
 call:
     StartObjectModelEffect(f, obj, obj, 0);
     return 0;

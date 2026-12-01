@@ -12,8 +12,8 @@
 #define FSM_RESTORE(f, obj)                                          \
     do {                                                             \
         (f)->state = (obj)->savedState;                                \
-        (f)->callback = (f)->savedCallback;                  \
-        (f)->savedCallback = NULL;                                                \
+        (f)->callback = SAVED_CALLBACK(f);                  \
+        SAVED_CALLBACK(f) = NULL;                                                \
         StartObjectModelEffect((f), (obj), (obj), 0);                \
     } while (0)
 
@@ -254,8 +254,8 @@ int LongTimerState(Fsm *f)
         if ((s16)obj->timer <= 0) {
             p->b9 &= 0xEF;
             f->state = obj->savedState;
-            f->callback = f->savedCallback;
-            f->savedCallback = NULL;
+            f->callback = SAVED_CALLBACK(f);
+            SAVED_CALLBACK(f) = NULL;
         }
     }
     StartObjectModelEffect(f, obj, obj, 0);
@@ -287,8 +287,8 @@ int CountdownState(Fsm *f, MapActor *obj, FsmParams *p, MapActor *obj2, u32 time
             return (s16)EffectDoneState(f);
         } else {
             f->state = obj->savedState;
-            f->callback = f->savedCallback;
-            f->savedCallback = NULL;
+            f->callback = SAVED_CALLBACK(f);
+            SAVED_CALLBACK(f) = NULL;
         }
     }
     StartObjectModelEffect(f, obj, obj2, offset);

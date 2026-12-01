@@ -63,8 +63,14 @@
 /* Request for the map file whose chunks register models and animations. */
 typedef struct MapFileRequest {
     FileRequest file;
+#ifdef BAT_ORIGINAL_LAYOUT
+    u8 pad20[0x10];
+    s32 markedBit;
+    u32 mapId;
+#else
     u16 mapId;
     u8 markedBit;
+#endif
 } MapFileRequest;
 
 /* A texture set being loaded into a map context. */

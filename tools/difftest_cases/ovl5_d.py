@@ -45,15 +45,15 @@ def _big(ctx, strs=None):
     for off in (0x4F8, 0x4FA, 0x508, 0x50A, 0x512, 0x51C, 0x51E, 0x538):
         ctx.w16(st + off, rng.choice([0, 1, 0x40, 0x100, 0x1FF, rng.getrandbits(16)]))
     vt = ctx.hscratch(0x40)
-    for off, name in ((0, 'BatCompFn00'), (4, 'BatCompFn04'), (8, 'BatCompFn08'), (0xC, 'BatCompFn0C'), (0x14, 'BatCompFn14'), (0x18, 'BatCompFn18'),
-                      (0x1C, 'BatCompFn1C'), (0x20, 'BatCompFn20'), (0x24, 'BatCompFn24'), (0x28, 'BatCompFn28')):
-        ctx.w32(vt + off, ctx.cb(name))
+    for off, name in ((0, 'AllocSaveSlotBuffer'), (4, 'FreeSaveSlotBuffer'), (8, 'GetSlotLabel'), (0xC, 'SaveSlotToCard'), (0x14, 'LoadSaveFile'), (0x18, 'FormatCardCritical'),
+                      (0x1C, 'CheckCard'), (0x20, 'ReadCardCritical'), (0x24, 'GetSlotUsedWord'), (0x28, 'FormatSaveResultMessage')):
+        ctx.w32(vt + off, ctx.sym[name])
     ctx.w32(ctx.sym['ViewerDriverTable'], vt)
-    for n in ('BatCompFn0C', 'BatCompFn14', 'BatCompFn18', 'BatCompFn1C', 'BatCompFn20', 'BatCompFn24', 'BatCompFn28'):
+    for n in ('SaveSlotToCard', 'LoadSaveFile', 'FormatCardCritical', 'CheckCard', 'ReadCardCritical', 'GetSlotUsedWord', 'FormatSaveResultMessage'):
         ctx.rets[n] = (lambda m: m.rng.choice([0, 1, 5, 0x10, 0x11, 0x10000, m.rng.getrandbits(16)]))
-    ctx.rets['BatCompFn08'] = lambda m: m.rng.choice(strs)
+    ctx.rets['GetSlotLabel'] = lambda m: m.rng.choice(strs)
     tbl = ctx.hscratch(0x60)
-    for name_off, nm in ((0x40, 'StopXaStreamNow'), (0x44, 'RunCurrentMenuInput'), (0x48, 'IsScreenFxActive')):
+    for name_off, nm in ((0x40, 'InitNostalgia'), (0x44, 'ExitNostalgia'), (0x48, 'UpdateNostalgia')):
         ctx.w32(tbl + name_off, ctx.sym[nm])
     ctx.w32(st + 0x9414, tbl)
     ctx.w16(ctx.sym['EntryListPosition'], rng.getrandbits(16))
@@ -341,8 +341,8 @@ def init_ovl(ctx):
     ctx.rets['GetSubFileSize'] = lambda m: m.rng.choice([0, 1, 0x100, 0x1000] + [0x100] * 10)
     ctx.rets['LoadSubFile'] = lambda m: m.rng.choice([0] * 14 + [1])
     vt = ctx.hscratch(0x40)
-    for off, name in ((0, 'BatCompFn00'), (4, 'BatCompFn04')):
-        ctx.w32(vt + off, ctx.cb(name))
+    for off, name in ((0, 'AllocSaveSlotBuffer'), (4, 'FreeSaveSlotBuffer')):
+        ctx.w32(vt + off, ctx.sym[name])
     ctx.rets['LoadEntryToBuffer'] = lambda m: vt
     ctx.w32(ctx.sym['GameFlags'], rng.choice([0, 0x200, 0xFFFFFFFF, rng.getrandbits(32)]))
     ctx.w16(ctx.sym['ViewerFlags'], rng.getrandbits(16))
@@ -386,7 +386,7 @@ def ovl4_call(ctx):
     rng = ctx.rng
     _big(ctx)
     tbl = ctx.hscratch(0x60)
-    for off, nm in ((0x40, 'StopXaStreamNow'), (0x44, 'RunCurrentMenuInput'), (0x48, 'IsScreenFxActive')):
+    for off, nm in ((0x40, 'InitNostalgia'), (0x44, 'ExitNostalgia'), (0x48, 'UpdateNostalgia')):
         ctx.w32(tbl + off, ctx.sym[nm])
     ctx.rets['LoadEntryToBuffer'] = lambda m: 0 if m.rng.random() < 0.3 else tbl
     if len(ctx.args) >= 2:
@@ -435,7 +435,7 @@ def page_fn(ctx):
     ctx.w32(ctx.sym['NoControllerText'], _fmt(ctx))
     ctx.w16(ctx.sym['PadHeldState'], rng.getrandbits(16))
     ctx.args[0] = page
-    for n in ('BatCompFn18', 'BatCompFn1C'):
+    for n in ('FormatCardCritical', 'CheckCard'):
         ctx.rets[n] = (lambda m: m.rng.choice([0, 0, 1, 0x10000, 5]))
 
 
@@ -462,7 +462,7 @@ def pads(ctx):
     _big(ctx)
     ctx.w16(ctx.sym['MinigamePadFlagsA'], rng.getrandbits(16))
     ctx.w16(ctx.sym['MinigamePadFlagsB'], rng.getrandbits(16))
-    ctx.rets['BatCompFn1C'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 5])
+    ctx.rets['CheckCard'] = lambda m: m.rng.choice([0, 0, 1, 0x10000, 5])
 
 
 def load_menu(ctx):

@@ -1858,3 +1858,6 @@ DefaultTexturePageNameLast = 0x80069F08;
 DebugNullChar = 0x80069F98;
 HeapDumpNewline = 0x80069FE8;
 OptionsItemText = 0x80071F18;
+EnemyDistanceTable = 0x800D15D8;
+FallbackStartCellX = 0x800234FC;
+FallbackStartCellZ = 0x800234FE;

@@ -11,9 +11,9 @@
 
 #define FSM_SWITCH(f, obj, s3, s2)                                   \
     do {                                                             \
-        if ((f)->savedCallback == NULL) {                                       \
+        if (SAVED_CALLBACK(f) == NULL) {                                       \
             (obj)->savedState = (s3);                                       \
-            (f)->savedCallback = (f)->callback;                                   \
+            SAVED_CALLBACK(f) = (f)->callback;                                   \
         }                                                            \
         (f)->state = 0xF;                                            \
         (f)->callback = ReactionCallback(s2);                           \
@@ -176,8 +176,8 @@ int ApplyHeightOffsetEffects(Fsm *f, int y1, int id1, int y2, int id2)
         obj->y -= (s16)y2;
     }
     f->state = obj->savedState;
-    f->callback = f->savedCallback;
-    f->savedCallback = NULL;
+    f->callback = SAVED_CALLBACK(f);
+    SAVED_CALLBACK(f) = NULL;
     StartObjectModelEffect(f, obj, obj, 0);
     return 0;
 }

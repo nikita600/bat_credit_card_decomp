@@ -213,11 +213,11 @@ def _dev(ctx):
     """A device table DeviceOps whose status / read callbacks are stubs."""
     rng = ctx.rng
     d = ctx.hscratch(0x40)
-    ctx.w32(d + 0x1C, ctx.cb('DevStatusFn'))
-    ctx.w32(d + 0x34, ctx.cb('DevReadFn'))
+    ctx.w32(d + 0x1C, ctx.sym['CheckCard'])
+    ctx.w32(d + 0x34, ctx.sym['GetCardFreeBlocks'])
     ctx.w32(ctx.sym['DeviceOps'], d)
-    ctx.rets['DevStatusFn'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(16)])
-    ctx.rets['DevReadFn'] = lambda m: m.rng.choice([0, 0, 0, 0, 1, 1, 1, 2, 0x8000, 0x10000, m.rng.getrandbits(16)])
+    ctx.rets['CheckCard'] = lambda m: m.rng.choice([0, 1, 0x10000, 0x10001, m.rng.getrandbits(16)])
+    ctx.rets['GetCardFreeBlocks'] = lambda m: m.rng.choice([0, 0, 0, 0, 1, 1, 1, 2, 0x8000, 0x10000, m.rng.getrandbits(16)])
 
 
 def _menu(ctx):
@@ -276,7 +276,7 @@ def _teardown(ctx):
     rng = ctx.rng
     if rng.random() < 0.8:
         d = ctx.hscratch(0x40)
-        ctx.w32(d + 4, ctx.cb('DevCloseFn'))
+        ctx.w32(d + 4, ctx.sym['FreeSaveSlotBuffer'])
         ctx.w32(ctx.sym['DeviceOps'], d)
     else:
         ctx.w32(ctx.sym['DeviceOps'], 0)
@@ -319,14 +319,14 @@ def _build_menu(ctx):
     """BuildScreenMenu(screen): screen ids are the ones of the table ScreenTable (5 entries of 0x10 bytes), sometimes unknown."""
     rng = ctx.rng
     d = ctx.hscratch(0x40)
-    ctx.w32(d + 8, ctx.cb('DevTextFn'))
+    ctx.w32(d + 8, ctx.sym['GetSlotLabel'])
     ctx.w32(ctx.sym['DeviceOps'], d)
     texts = []
     for t in (b'A', b'MEMORY CARD', b'', b'X' * 40):
         p = ctx.scratch(48)
         ctx.wbytes(p, t + bytes([0]))
         texts.append(p)
-    ctx.rets['DevTextFn'] = lambda m: m.rng.choice(texts)
+    ctx.rets['GetSlotLabel'] = lambda m: m.rng.choice(texts)
     for k in range(0x300):                      # the language table TextStrings (the random data area overwrote it)
         ctx.w32(ctx.sym['TextStrings'] + 4 * k, rng.choice(texts))
     ids = [ctx.r32(ctx.sym['ScreenTable'] + 0x10 * k) & 0xFFFF for k in range(5)]
@@ -493,7 +493,7 @@ def _frame_end(ctx):
 def _wrap_text(ctx):
     rng = ctx.rng
     d = ctx.hscratch(0x40)
-    ctx.w32(d + 0x28, ctx.cb('DevInfoFn'))
+    ctx.w32(d + 0x28, ctx.sym['FormatSaveResultMessage'])
     ctx.w32(ctx.sym['DeviceOps'], d)
     ctx.args[0] = rng.getrandbits(32)
     ctx.wbytes(ctx.sym['WrappedTextLines'], bytes(rng.choice([0, 0, 0, 65, 66, 32]) for _ in range(0x300)))
@@ -569,11 +569,11 @@ def _main_menu(ctx):
 def _card_screen(ctx):
     rng = ctx.rng
     d = ctx.hscratch(0x40)
-    ctx.w32(d + 0x1C, ctx.cb('DevStatusFn'))
-    ctx.w32(d + 0x14, ctx.cb('DevPortFn'))
+    ctx.w32(d + 0x1C, ctx.sym['CheckCard'])
+    ctx.w32(d + 0x14, ctx.sym['LoadSaveFile'])
     ctx.w32(ctx.sym['DeviceOps'], d)
-    ctx.rets['DevStatusFn'] = lambda m: m.rng.choice([0, 1, 0x10000, 5])
-    ctx.rets['DevPortFn'] = lambda m: m.rng.choice([0, 1, 2, 7, 0xFFFFFFFF])
+    ctx.rets['CheckCard'] = lambda m: m.rng.choice([0, 1, 0x10000, 5])
+    ctx.rets['LoadSaveFile'] = lambda m: m.rng.choice([0, 1, 2, 7, 0xFFFFFFFF])
     ctx.w16(ctx.sym['ScreenState'], rng.choice([0, 0, 0, 1, 2]))
     ctx.w16(ctx.sym['BackdropVisible'], rng.getrandbits(16))
     ctx.w16(ctx.sym['OrbitSpritesHidden'], rng.getrandbits(16))
@@ -591,14 +591,14 @@ def _card_select(ctx):
             pad &= ~m & 0xFFFF
     ctx.w16(ctx.sym['PadButtons'], pad)
     d = ctx.hscratch(0x40)
-    ctx.w32(d + 0x1C, ctx.cb('DevStatusFn'))
-    ctx.w32(d + 0x14, ctx.cb('DevPortFn'))
-    ctx.w32(d + 0x10, ctx.cb('DevIoFn'))
-    ctx.w32(d + 0x24, ctx.cb('DevCheckFn'))
+    ctx.w32(d + 0x1C, ctx.sym['CheckCard'])
+    ctx.w32(d + 0x14, ctx.sym['LoadSaveFile'])
+    ctx.w32(d + 0x10, ctx.sym['CopySlotTo'])
+    ctx.w32(d + 0x24, ctx.sym['GetSlotUsedWord'])
     ctx.w32(ctx.sym['DeviceOps'], d)
-    ctx.rets['DevStatusFn'] = lambda m: m.rng.choice([0, 1, 0x10000, 5])
-    ctx.rets['DevPortFn'] = lambda m: m.rng.choice([0, 1, 2, 7, 0xFFFFFFFF])
-    ctx.rets['DevCheckFn'] = lambda m: m.rng.choice([0, 1, 0x10000, 5])
+    ctx.rets['CheckCard'] = lambda m: m.rng.choice([0, 1, 0x10000, 5])
+    ctx.rets['LoadSaveFile'] = lambda m: m.rng.choice([0, 1, 2, 7, 0xFFFFFFFF])
+    ctx.rets['GetSlotUsedWord'] = lambda m: m.rng.choice([0, 1, 0x10000, 5])
     ctx.rets['WrapDeviceText'] = lambda m: m.rng.choice([0x2, 0xC, 9])
     ctx.w16(ctx.sym['ScreenState'], rng.choice([0, 0, 0, 1, 2]))
     ctx.w16(ctx.sym['CurrentMenuEntry'], rng.choice([0, 1, 2, 3, 4, 0xFFFF, rng.getrandbits(16)]))
@@ -1136,7 +1136,7 @@ def _front_init(ctx):
     rng = ctx.rng
     ctx.w8(ctx.sym['PendingSelection'], rng.choice([0xFF, 0xFF, 0, 1, 5, 0x80, rng.getrandbits(8)]))
     d = ctx.hscratch(0x40)
-    ctx.w32(d, ctx.cb('DevCloseFn'))
+    ctx.w32(d, ctx.sym['AllocSaveSlotBuffer'])
     ctx.rets['LoadEntryToBuffer'] = lambda m: d
     tex = ctx.hscratch(0x100)
     ctx.rets['GetTextureOffset'] = lambda m: tex

@@ -17,12 +17,19 @@ FileSlot *FileIoHandler(int id, const u8 *sub, void *buffer, FileSlotFn onLoaded
     FileSlot *slot;
     FileRequest *req;
 
+#ifdef BAT_ORIGINAL_LAYOUT
+    slot = AllocFileSlot((FileCb)ModelLoadTask, -1);   /* the default block holds every request */
+#else
     slot = AllocFileSlot((FileCb)ModelLoadTask, requestSize);
+#endif
     if (slot == NULL) {
         return slot;
     }
 
     req = slot->request;
+#ifdef BAT_ORIGINAL_LAYOUT
+    req->id = id;
+#endif
     req->entry = &AssetTable[(s16)id];
     req->sub[0] = sub[0];
     req->sub[1] = sub[1];
@@ -32,6 +39,9 @@ FileSlot *FileIoHandler(int id, const u8 *sub, void *buffer, FileSlotFn onLoaded
     if ((s8)req->sub[0] != 0) {
         int size = GetSubFileSize(req->entry, req->sub);
 
+#ifdef BAT_ORIGINAL_LAYOUT
+        req->size = size;
+#endif
         if (size <= 0) {
             CORE_FAIL(FileioSourceName, 0x13E);
         }

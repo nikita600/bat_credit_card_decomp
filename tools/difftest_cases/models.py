@@ -249,9 +249,9 @@ def slot_fn(ctx):
     ctx.w32(slot + 0x38, req)
     ctx.w32(req + 4, rng.getrandbits(32))
     ctx.w32(req + 8, rng.choice([0, 0x01, 0x80, 0xFF, 0x7F, rng.getrandbits(32)]))
-    ctx.w32(req + 0x14, rng.choice([0, 0, ctx.cb('FileReqFn'), rng.getrandbits(32)]))
+    ctx.w32(req + 0x14, rng.choice([0, 0, ctx.cb('FileSlotFn'), rng.getrandbits(32)]))
     ctx.w32(req + 0x18, rng.getrandbits(32))
-    ctx.w32(req + 0x1C, rng.choice([0, ctx.cb('FileReqFn'), ctx.cb('FileReqFn')]))
+    ctx.w32(req + 0x1C, rng.choice([0, ctx.cb('FileSlotFn'), ctx.cb('FileSlotFn')]))
     ctx.args[0] = slot
     ctx.rets['FileReqFn'] = lambda m: m.rng.choice([2, 2, 0, 1, 0x10002, 0xFFFF, 0x8002, m.rng.getrandbits(32)])
     ctx.rets['LoadAssetFromCd'] = lambda m: m.rng.choice([0, 0, 1, 0xFFFF, m.rng.getrandbits(16)])
