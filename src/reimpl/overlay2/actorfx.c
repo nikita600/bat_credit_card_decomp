@@ -2047,7 +2047,7 @@ draw:
 // 0x800BDDD4
 /* Spawns a projectile of the kind `kind` (kinds from 0x18 on are shifted by 2) for the owner actor `owner` at position `pos`: takes
  * the kind record of the table ProjectileKinds (40 bytes each: state function at +0, flags +0xC, velocity +0x14..0x18, speed +0x18,
- * sound +0x22), creates the slot (class 0x1000 | kind, 0x1200 for an owner with halfword 0x8C > 0, or 0x400 without a target),
+ * launch sound +0x22), creates the slot (class 0x1000 | kind, 0x1200 for an owner with halfword 0x8C > 0, or 0x400 without a target),
  * copies position, angles and the owner's words 0x28..0x30 and builds the start velocity: towards the target slot's object
  * (target +0x60) or along the owner's view (rotated by the camera in mode 0x4B), towards the player (flags 8 / 0x100 / 0x200) or
  * along the owner's yaw with the record velocity. A velocity of 1000 or more in x / z frees the slot again and returns NULL. Returns
@@ -2092,7 +2092,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, Actor *tgt_, s32 *pos, int kind_)
     obj->velY = 0;
     obj->velZ = 0;
     obj->rotZ = owner->rotZ;
-    vel[0] = rec->id;
+    vel[0] = rec->velX;
     vel[1] = rec->velY;
     vel[2] = (u16)rec->velZ;
 
@@ -2110,7 +2110,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, Actor *tgt_, s32 *pos, int kind_)
             vel[1] = m < 9 ? (u32)(m * vel[1]) >> 3 : vel[1];
             vel[2] = m < 9 ? (u32)(m * vel[2]) >> 3 : vel[2];
         }
-        if (tgt_slot->target != 0 && !(PROJ_FN_BITS(rec) & 0x18)) {
+        if (tgt_slot->target != 0 && !(rec->flags & 0x18)) {
             tobj = (Actor *)((Fsm *)tgt_slot->target)->obj;
             d.x = tobj->x - (u32)owner->x;
             d.y = tobj->y - (u32)owner->y;
@@ -2152,7 +2152,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, Actor *tgt_, s32 *pos, int kind_)
             s32 sp_ = rec->velZ;
             s32 s1 = SineTable[(u16)owner->rotY & 0xFFF];
             s32 c1 = SineTable[(owner->rotY + 0x400) & 0xFFF];
-            s32 w = (s16)rec->id;
+            s32 w = rec->velX;
 
             vel[0] = ((sp_ * s1) >> 12) + ((w * c1) >> 12);
             vel[2] = ((sp_ * c1) >> 12) + ((w * s1) >> 12);
@@ -2178,8 +2178,8 @@ check:
     obj->cell = (u16)owner->cell;
     (obj->map = (owner->map));
     (obj->tile = (owner->tile));
-    if ((s16)rec->effect != 0) {
-        PlaySoundAtPosition((const s32 *)obj, rec->effect & 0xFFFF);
+    if ((s16)rec->launchSound != 0) {
+        PlaySoundAtPosition((const s32 *)obj, rec->launchSound & 0xFFFF);
     }
     return slot;
 }

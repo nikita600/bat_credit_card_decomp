@@ -24,7 +24,7 @@ void StartMusic(int mode, void *music);
 void UpdateHelperObject(void);
 
 void FreeHelperObject(void);
-u16 TryIncrementEffectCounter(void);
+u32 TryIncrementEffectCounter(void);
 
 // 0x800362A4
 /* State function of the swinging object: state 3 picks 0x19/0x23 (alive) or the hit reaction (dead), 0x1A starts
@@ -227,7 +227,7 @@ int BigEnemyState(Fsm *f)
             *t -= 1;
             goto done;
         }
-        if (TryIncrementEffectCounter() != 1) {
+        if ((u16)TryIncrementEffectCounter() != 1) {
             *t = (u16)GetRandomNumber() % 40;
             goto done;
         }

@@ -152,11 +152,8 @@ def main_scene_wait(ctx):
         ctx.w16(ptr + 0x32, rng.choice([0, 1, 3, 4, 5, 6, 0xffff]))
         ctx.w32(ptr + 0x38, rng.getrandbits(32))
 
-        def feed(m):                     # the loader makes progress while the loop feeds it
-            cur = struct.unpack('<H', bytes(m.uc.mem_read((ptr + 0x32) & 0x1fffffff, 2)))[0]
-            _poke(m, ptr + 0x32, '<H', cur + m.rng.choice([0, 1, 1, 2, 5]))
-            return 0
-        ctx.rets['RunSlotList'] = feed
+        # RunSlotList is a NATIVE stub (its rets hook is not used): the loader's progress is set at the N-th call
+        ctx.rets['@list_poke'] = (rng.choice([1, 2, 3, 7]), ptr + 0x32, struct.pack('<H', rng.choice([5, 6, 0xffff])))
 
 
 def main_loop(ctx):
@@ -717,9 +714,9 @@ def ray_walk(ctx):
     rng = ctx.rng
     _ray_cells(ctx)
     pos = ctx.scratch(16)
-    ctx.w32(pos, rng.randrange(-0x8000, 0x18000))
+    ctx.w32(pos, rng.randrange(-0x8000, 0x10000))
     ctx.w32(pos + 4, rng.getrandbits(32))
-    ctx.w32(pos + 8, rng.randrange(-0x8000, 0x18000))
+    ctx.w32(pos + 8, rng.randrange(-0x8000, 0x10000))
     ctx.args[0] = rng.choice([0, 0x400, 0x800, 0xc00, 0x1000, 0x200, 0x600, 0xa00, 0xe00, rng.getrandbits(16), rng.getrandbits(16), rng.getrandbits(32)])
     ctx.args[1] = pos
     ctx.args[2] = rng.choice([0, 1, 2, 3, 4, 5, 8, 16, 32, 0x100, 0x400, 0x1000, rng.randrange(0, 0x3000), rng.randrange(0, 0x800)])

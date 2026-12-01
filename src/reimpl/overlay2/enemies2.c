@@ -17,7 +17,7 @@
  * the flags 0x1 / 0x100, and by the game mode CurrentLevelNumber (0x12: the global SharedBossHitPoints gets the record halfword 0x18 minus a share
  * of it by Var(0x83) and the flag 0x2000000), by the record type halfword 0x14 (0x2D: flag 0x4000000; 0x35: halfword 0x84 = 0xFD
  * and flag 0x1000000, else 0x84 = -1; 0x29: flag 0x800000) and by the record flag 0x40 of halfword 0x16 (flag 0x40000 and halfword
- * 0xB2 = 0x800, else the position y of `p` gets 0x800 and GetMessageVerticalOffset is asked). Also sets the record angles (0x400 / 0x2800)
+ * 0xB2 = 0x800, else the position y of `p` becomes GetMessageVerticalOffset of its tile and position). Also sets the record angles (0x400 / 0x2800)
  * and stores GetKindRecordHalfword(4, record byte 0x1A) in halfword 0x5E. */
 void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
 {
@@ -64,8 +64,7 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
         o->fxOffX = 0;
         o->fxOffY = 0;
         o->fxOffZ = 0;
-        p->y = 0x800;
-        GetMessageVerticalOffset((const u8 *)p->tile, (u32)p->x, (u32)p->z);
+        p->y = GetMessageVerticalOffset((const TileRec *)p->tile, (u32)p->x, (u32)p->z);
     }
     if (rec->model == 0x35) {
         o->curAnim = 0xFD;
@@ -227,15 +226,13 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
             }
             f->state = 0x27;
             if (o->curAnim == -1) {
-                o->curAnim = 1;
-                GetKindRecordHalfword(0x1C, rec->b1A);
+                o->curAnim = GetKindRecordHalfword(0x1C, rec->b1A);
             }
             o->counter = 1;
         } else {
             f->state = 0x26;
             if (o->curAnim == -1) {
-                o->curAnim = 1;
-                GetKindRecordHalfword(0x1B, rec->b1A);
+                o->curAnim = GetKindRecordHalfword(0x1B, rec->b1A);
             }
             o->counter = 1;
         }

@@ -4,7 +4,8 @@ Merged into SETUPS / STACK_ARGS by tools/difftest_cases/registry.py.
 """
 # uninitialised out buffers on the caller's stack
 STACK_ARGS = {'GetDistance3D': {2: 0}, 'FindObjectByBodyCapsules': {3: 0, 5: 0}, 'TestProbeAtPositionSimple': {0: 0},
-              'DrawScreenQuad': {5: 3}}
+              'DrawScreenQuad': {5: 3}, 'SetParticleColour': {0: 4}, 'GetPlayerModelTables': {1: 0, 2: 0, 3: 0},
+              'StepBouncingObject': {3: 0}}
 
 
 def find_byte(ctx):
@@ -434,6 +435,270 @@ def flare_spiral(ctx):
     ctx.rets['SquareRoot0'] = lambda m: m.rng.choice([0, 1, 100, 0xC8, 0x200])
 
 
+# ---- enemies and the node graph -----------------------------------------------------------------------------------------
+
+def _enemy_rec(ctx):
+    rng = ctx.rng
+    r = ctx.hscratch(0x24)
+    _words(ctx, r, 0x24)
+    ctx.w8(r + 8, rng.randrange(4))
+    ctx.w16(r + 0x14, rng.choice([0x2D, 0x35, 0x29, 0x2C, 0, 0x20]))
+    ctx.w16(r + 0x16, rng.choice([0, 0x40, 0x41, 0x80, rng.getrandbits(16)]))
+    ctx.w16(r + 0x18, rng.choice([0, 1, 5, 0x40, 0x7F, 0x80, 0x3E8, 0x500]))
+    ctx.w16(r + 0x1A, rng.choice([0, 1, 5, 0x19, 0x1A, 0x1B, 0x30]))
+    return r
+
+
+def enemy_hit(ctx):
+    rng = ctx.rng
+    f = ctx.hscratch(0x60)
+    _words(ctx, f, 0x60)
+    sp = rng.randrange(2, 7)
+    ctx.w16(f + 0x30, sp)
+    ctx.w16(f + 0x32, rng.choice([3, 6, 7, 0x1A, 0x20]))
+    for i in range(9):
+        ctx.w16(f + 0xC + 4 * i, rng.choice([0, 1, 5, 0x1F, 0x40, 0x80, 0xFF, 0x1B]))
+    o = ctx.hscratch(0xC0)
+    _words(ctx, o, 0xC0)
+    scene = ctx.hscratch(0x10)
+    ctx.w16(scene + 2, rng.choice([0xE5, 0xE0, 0xE1, 5]))
+    ctx.w32(o + 0x38, scene)
+    ctx.w32(o + 0x58, rng.choice([0, 0x2000, 0x12000000, 0x10000000, 0x40000, 0x100000, 0x12002000, rng.getrandbits(32)]))
+    ctx.w8(o + 0x56, rng.choice([0, 1, 2, 3]))
+    ctx.w16(o + 0xAC, rng.choice([0, 0x3C, 0x8D, 0x100, 0xFFFF]))
+    ctx.w16(o + 0x5C, rng.choice([0, 2, 0x40, 0x80, 0x100]))
+    ctx.w16(o + 0x84, rng.choice([-1, 0xEE, 0xFD, 1]))
+    rec = _enemy_rec(ctx)
+    tab = ctx.hscratch(0x210 * 4)
+    ctx.w32(ctx.sym['EnemyRecordTable'], tab)
+    ctx.w16(ctx.sym['SharedBossHitPoints'], rng.choice([0, 1, 5, 0x40, 0x100, -3]))
+    for i in range(12):
+        ctx.w32(ctx.sym['EnemyHudPictureTable'] + 4 * i, rng.getrandbits(32))
+    m = ctx.hscratch(0x60)
+    _words(ctx, m, 0x60)
+    ctx.args[0] = f
+    ctx.args[1] = m
+    ctx.args[2] = o
+    ctx.args[3] = rec
+    ctx.args[4] = rng.choice([0, 1, 2, 3])
+    ctx.rets['IsBossType'] = lambda m_: m_.rng.choice([0, 1])
+    ctx.rets['IsEnemyRecordMarkNot27'] = lambda m_: m_.rng.choice([0, 1])
+    ctx.rets['IsOtherObjectFlagged'] = lambda m_: m_.rng.choice([0, 1])
+    ctx.rets['GetBossObject'] = lambda m_: m_.rng.choice([0, 0x80070000])
+    ctx.rets['GetKindRecordHalfword'] = lambda m_: m_.rng.choice([0, 1, 0x1B, -1 & 0xFFFF])
+
+
+def enemy_init(ctx):
+    rng = ctx.rng
+    o = ctx.hscratch(0xC0)
+    _words(ctx, o, 0xC0)
+    ctx.w32(o + 0x34, _enemy_rec(ctx))
+    p = ctx.hscratch(0x40)
+    _words(ctx, p, 0x40)
+    ctx.w8(ctx.sym['CurrentLevelNumber'], rng.choice([0, 0x10, 0x11, 0x12, 5]))
+    ctx.w8(ctx.sym['GlobalByteTable'] + 0x83, rng.choice([0, 1, 50, 0xFF]))
+    ctx.args[1] = o
+    ctx.args[2] = p
+    ctx.rets['GetMessageVerticalOffset'] = lambda m: m.rng.getrandbits(16)
+    ctx.rets['GetKindRecordHalfword'] = lambda m: m.rng.choice([0, 1, 0x1B, 0xFFFF])
+
+
+def _graph_world(ctx, ncount, ecount):
+    rng = ctx.rng
+    w = ctx.hscratch(0x260)
+    _words(ctx, w, 0x260)
+    nodes = ctx.hscratch(16 * 8)
+    for i in range(8):
+        _words(ctx, nodes + 16 * i, 16)
+        for k in range(4):
+            ctx.w8(nodes + 16 * i + 0xA + k, rng.choice([0xFF, 0xFF, rng.randrange(8)]))
+    ctx.w16(w + 0x210, ncount)
+    ctx.w16(w + 0x212, ecount)
+    ctx.w32(w + 0x244, nodes)
+    return w
+
+
+def node_graph(ctx):
+    ctx.args[0] = _graph_world(ctx, ctx.rng.choice([0, 1, 3, 8]), 0)
+
+
+def world_after_load(ctx):
+    ctx.args[0] = _graph_world(ctx, ctx.rng.choice([0, 2, 8]), ctx.rng.choice([-1, 0, 1, 3, 5]))
+    ctx.w32(ctx.sym['ObjectQueue'], ctx.hscratch(16))
+
+
+# ---- actors and spawners ------------------------------------------------------------------------------------------------
+
+def _actor(ctx, size=0x100):
+    a = ctx.hscratch(size)
+    _words(ctx, a, size)
+    ctx.w32(a + 0x68, _mocap(ctx))
+    return a
+
+
+def reset_motion(ctx):
+    ctx.args[0] = _actor(ctx)
+
+
+def helper_object(ctx):
+    rng = ctx.rng
+    slot = ctx.hscratch(0x40)
+    obj = ctx.hscratch(0x660)
+    _words(ctx, slot, 0x40)
+    _words(ctx, obj, 0x660)
+    ctx.w32(slot + 0x38, obj)
+    ctx.args[0] = _actor(ctx)
+    ctx.rets['AllocFileSlot'] = lambda m: m.rng.choice([0, slot, slot])
+    ctx.w32(ctx.sym['GameSlotQueue'], ctx.hscratch(16))
+
+
+def boss_projectile(ctx):
+    rng = ctx.rng
+    slot = ctx.hscratch(0x40)
+    obj = ctx.hscratch(0x60)
+    proj = ctx.hscratch(0x30)
+    ctx.w32(slot + 0x38, obj)
+    ctx.w32(obj + 0x44, proj)
+    ctx.w16(proj + 0xC, rng.getrandbits(16))
+    ctx.args[0] = _actor(ctx)
+    ctx.args[1] = rng.choice([0x2A, 0x2C, 0x30, 0x21, 0x12345])
+    ctx.rets['SpawnProjectile'] = lambda m: slot
+    ctx.rets['GetMessageOffset'] = lambda m: m.rng.getrandbits(16)
+    ctx.w32(ctx.sym['GameSlotList'], ctx.hscratch(16))
+
+
+# ---- cape vertex cache and gadget carousel ---------------------------------------------------------------------------------
+
+def vertex_cache(ctx):
+    rng = ctx.rng
+    o = ctx.hscratch(0x80)
+    _words(ctx, o, 0x80)
+    t1 = ctx.hscratch(0x80)
+    t2 = ctx.hscratch(0x40)
+    idx = ctx.hscratch(0x40)
+    _words(ctx, t1, 0x80)
+    _words(ctx, t2, 0x40)
+    for off in (0x00, 0x02, 0x34, 0x36, 0x38, 0x3A, 0x3C, 0x3E):
+        ctx.w16(idx + off, rng.randrange(16))
+    player = ctx.hscratch(0x80)
+    _words(ctx, player, 0x80)
+    ctx.w32(player + 0x58, rng.choice([0, 4, 0x100000, 0x100004, rng.getrandbits(32)]))
+    att_obj = ctx.hscratch(0x60)
+    sub = ctx.hscratch(0x30)
+    _words(ctx, att_obj, 0x60)
+    ctx.w32(att_obj + 0x34, sub)
+    ctx.w16(sub + 0x20, rng.choice([0, 6, 7, 600, -600 & 0xFFFF, rng.getrandbits(16)]))
+    att = ctx.hscratch(0x40)
+    ctx.w32(att + 0x38, att_obj)
+    ctx.w32(player + 0x4C, att)
+    scene = ctx.hscratch(0x40)
+    ctx.w32(scene + 0x38, player)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
+    ctx.args[0] = o
+
+    def tables(m):                                          # GetPlayerModelTables(object, &xy, &z, &indices)
+        have = m.rng.choice([0, 1, 1, 1])
+        for reg, val in ((5, t1), (6, t2), (7, idx if have else 0)):
+            _poke(m, m.reg(reg), val.to_bytes(4, 'little'))
+        return 0
+    ctx.rets['GetPlayerModelTables'] = tables
+
+
+def carousel(ctx):
+    rng = ctx.rng
+    pane = ctx.hscratch(0x40)
+    _words(ctx, pane, 0x40)
+    items = ctx.hscratch(28 * 8)
+    _words(ctx, items, 28 * 8)
+    for i in range(8):
+        ctx.w16(items + 28 * i, rng.choice([0, 1, 1, 3, 0x1001, 0x1003, 0x1000, rng.getrandbits(16)]))
+        ctx.w16(items + 28 * i + 4, rng.randrange(8))
+    count = rng.choice([0, 1, 2, 5, 8])
+    ctx.w32(pane + 4, items)
+    ctx.w16(pane + 8, count)
+    ctx.w16(pane + 0xA, (rng.randrange(max(count, 1)) << 8) | rng.getrandbits(8))
+    ctx.w16(pane + 0x20, rng.choice([0, 1, 3, 5, 8, -2 & 0xFFFF]))
+    ctx.w16(pane + 0x22, rng.choice([0, 1, 100, 255, 256, 0xFFFF]))
+    ctx.w16(ctx.sym['PanelSlidePhase'], rng.choice([0, 1, 0x800, 0x1000, -0x800 & 0xFFFF]))
+    for i in range(3):
+        ctx.w16(ctx.sym['SpinAngle0'] + 2 * i, rng.getrandbits(16))
+    for i in range(0x1000):
+        ctx.w16(ctx.sym['SineTable'] + 2 * i, rng.choice([0, 0x1000, 0xF000, rng.getrandbits(16) & 0xFFF, rng.getrandbits(16)]))
+    ctx.args[0] = pane
+
+
+# ---- projectiles --------------------------------------------------------------------------------------------------------
+
+def spawn_projectile(ctx):
+    rng = ctx.rng
+    base = ctx.sym['ProjectileKinds']
+    for i in range(37):
+        r = base + 40 * i
+        _words(ctx, r, 40)
+        ctx.w16(r + 0xC, rng.choice([0, 1, 8, 0x10, 0x18, 0x11, 0x19, 0x100, 0x9, rng.getrandbits(16)]))
+        for off in (0x10, 0x14, 0x16, 0x18):
+            ctx.w16(r + off, rng.choice([0, 1, -1 & 0xFFFF, 100, -100 & 0xFFFF, 999, 1000, 0x7FFF, -999 & 0xFFFF, rng.getrandbits(16)]))
+        ctx.w16(r + 0x22, rng.choice([0, 0, 0x30, 0x8003]))
+    owner = ctx.hscratch(0x100)
+    _words(ctx, owner, 0x100)
+    for i in range(3):
+        ctx.w32(owner + 4 * i, rng.randrange(-0x8000, 0x8000))
+    tgt = ctx.hscratch(0x100)
+    _words(ctx, tgt, 0x100)
+    ctx.w16(tgt + 0x8C, rng.choice([-1 & 0xFFFF, 0, 1, 5]))
+    targ_obj = ctx.hscratch(0x60)
+    _words(ctx, targ_obj, 0x60)
+    targ = ctx.hscratch(0x40)
+    ctx.w32(targ + 0x38, targ_obj)
+    ctx.w32(tgt + 0x60, rng.choice([0, targ, targ]))
+    ctx.w16(ctx.sym['LastHeldButtons'], rng.choice([0, 1, 4, 8, 9, 12, rng.getrandbits(16)]))
+    slot = ctx.hscratch(0x40)
+    obj = ctx.hscratch(0x60)
+    _words(ctx, obj, 0x60)
+    ctx.w32(slot + 0x38, obj)
+    pl = ctx.hscratch(0x80)
+    _words(ctx, pl, 0x80)
+    ctx.w32(pl + 0x58, rng.choice([0, 4, 5]))
+    scene = ctx.hscratch(0x40)
+    ctx.w32(scene + 0x38, pl)
+    ctx.w32(ctx.sym['CurrentScene'], scene)
+    cam = ctx.hscratch(0x90)
+    _words(ctx, cam, 0x90)
+    ctx.w16(cam + 0x86, rng.choice([0x4B, 0, 0x100]))
+    pos = ctx.hscratch(16)
+    for i in range(3):
+        ctx.w32(pos + 4 * i, rng.randrange(-0x8000, 0x8000))
+    ctx.args[0] = owner
+    ctx.args[1] = rng.choice([0, tgt, tgt])
+    ctx.args[2] = pos
+    ctx.args[3] = rng.choice([0, 1, 0x10, 0x17, 0x18, 0x19, 0x20, 0x25, rng.randrange(38)])
+    ctx.rets['AllocFileSlot'] = lambda m: m.rng.choice([0, slot, slot, slot])
+    ctx.rets['GetCameraBlock'] = lambda m: cam
+    ctx.rets['InitSlotObject'] = lambda m: 0
+
+
+
+# ---- bouncing thrown objects --------------------------------------------------------------------------------------------
+
+def bouncing(ctx):
+    rng = ctx.rng
+    f = ctx.hscratch(0x60)
+    _words(ctx, f, 0x60)
+    ctx.w16(f + 0x32, rng.choice([3, 0x1B, 0x1D, 0x1F, 5]))
+    ctx.w16(f + 0x36, rng.choice([0x1000, 0x1200, 0x1204, rng.getrandbits(16)]))
+    obj = ctx.hscratch(0xC0)
+    _words(ctx, obj, 0xC0)
+    proj = ctx.hscratch(0x30)
+    _words(ctx, proj, 0x30)
+    ctx.w16(proj + 0x10, rng.choice([0, 0x30, 0x73, 0x75, rng.getrandbits(16)]))
+    ctx.w32(obj + 0x44, proj)
+    ctx.w16(obj + 0x3E, rng.choice([-1 & 0xFFFF, 0, 1, 2, 0x14, 0x50]))
+    ctx.w32(f + 0x38, obj)
+    ctx.args[0] = f
+    ctx.rets['StepBouncingObject'] = lambda m: m.rng.choice([0, 1, 2, 3, 0x10001])
+    ctx.rets['AllocActorParticle'] = lambda m: 0
+
+
 SETUPS = {'ovl2:FindByteInBuffer': find_byte, 'ovl2:ComputeDamageFalloff': falloff,
           'ovl2:GetShotDamageIndex': shot_index,
           'ovl2:ApplyHit': apply_hit, 'ovl2:FindObjectByBodyCapsules': body_capsules,
@@ -445,4 +710,11 @@ SETUPS = {'ovl2:FindByteInBuffer': find_byte, 'ovl2:ComputeDamageFalloff': fallo
           'ovl2:AllocActorParticle': alloc_actor_particle, 'ovl2:ParticleExpandingRing': ring,
           'ovl2:InitParticleFromEmitter': emitter_particle, 'ovl2:CreateDebrisParticle': debris_particle,
           'ovl2:SpawnDebrisCloud': debris_cloud, 'ovl2:SmokeEmitterState': smoke_emitter,
-          'ovl2:DrawFlareSpiral': flare_spiral}
+          'ovl2:DrawFlareSpiral': flare_spiral,
+          'ovl2:EnemyHitState': enemy_hit, 'ovl2:InitEnemyObject': enemy_init,
+          'ovl2:MakeNodeGraphSymmetric': node_graph, 'ovl2:InitWorldAfterLoad': world_after_load,
+          'ovl2:ResetActorMotion': reset_motion, 'ovl2:CreateHelperObject': helper_object,
+          'ovl2:SpawnBossProjectileEffect': boss_projectile,
+          'ovl2:FillObjectVertexCache': vertex_cache, 'ovl2:DrawGadgetCarousel': carousel,
+          'ovl2:SpawnProjectile': spawn_projectile,
+          'ovl2:BouncingThrownObjectState2': bouncing, 'ovl2:BouncingThrownObjectState': bouncing}

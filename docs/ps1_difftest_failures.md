@@ -4,7 +4,7 @@ State of 2026-12-01, commit `7563136`: **51 functions** differ from the original
 
 A failure means "the C and the original behaved differently on some random input". It can be a bug in the C, a limit of the test or a bad test setup. **None of these have been analysed yet.** Both PS1 test images (including the one with everything from C) run in DuckStation, but how many of these functions that play reached is unknown.
 
-## Progress (2026-12-01): 27 resolved, 24 left
+## Progress (2026-12-01): 42 resolved, 9 left
 
 The tables below still describe the state of `7563136`; remove nothing from them without updating this section. The resolved
 functions pass `difftest.py -m ovl2 -n 1500 --no-sym`; no mutation checks were done. Setups: `tools/difftest_cases/ovl2_misc.py`.
@@ -18,6 +18,10 @@ functions pass `difftest.py -m ovl2 -n 1500 --no-sym`; no mutation checks were d
 | `TestEnemyAttackOnPlayer`, `TestPlayerAttackOnEnemies` | passed no "skip" slot to `FindObjectByBodyCapsules`, so the attacker could be hit |
 | `FindObjectByBodyCapsules` | returned the index of the last capsule, not of the nearest one (selects the hit reaction) |
 | `TestWeaponSwingHit` | the object found by the wall probe (code 5) took no hit; the two hurt sounds were swapped |
+| `SpawnProjectile` | start speed x came from the wrong field of the kind record (`id` instead of `velX`, twice); homing was switched off by bits of the address of a function instead of the record flags `0x18`; the launch sound came from `effect` instead of `launchSound` |
+| `EnemyHitState` | the hit animation was never stored (`curAnim` got 1 instead of the result of `GetKindRecordHalfword`, twice) |
+| `InitEnemyObject` | the enemy's y was set to the constant `0x800` instead of the result of `GetMessageVerticalOffset` |
+| `BigEnemyState` | the result of `TryIncrementEffectCounter` was compared with 1 in 32 bits, the original masks it to 16 |
 
 **Smaller differences, fixed in the C:** `CollectDoorDirections` (count not truncated), `AddPlayerStatusEffect` and
 `GetShotDamageIndex` (`s16` parameter not extended by the callee), `ScaleDamageByLevelRecord` (read the record on a path that
@@ -32,10 +36,19 @@ the object pointer in a field that is only tested against zero). The failures ca
 `ParticleExpandingRing`, `InitParticleFromEmitter`, `CreateDebrisParticle`, `SpawnDebrisCloud`, `SmokeEmitterState`,
 `DrawFlareSpiral`.
 
-**Left:** the 9 graphics functions, `FinishSceneSetup`, `BigEnemyState`, `WalkRay` (main EXE) and in OVERLAY2
-`BouncingThrownObjectState`, `BouncingThrownObjectState2`, `CreateHelperObject`, `DrawGadgetCarousel`, `EnemyHitState`,
-`FillObjectVertexCache`, `InitEnemyObject`, `InitWorldAfterLoad`, `MakeNodeGraphSymmetric`, `ResetActorMotion`,
-`SpawnBossProjectileEffect`, `SpawnProjectile`.
+**The other non-graphics functions (15):** only the four bugs above were in the C (`EnemyHitState`, `InitEnemyObject`,
+`SpawnProjectile`, `BigEnemyState`); the rest were test noise. `FinishSceneSetup` (the wait loop never ended because the
+`RunSlotList` stub ignores a `rets` hook; use `@list_poke`), `WalkRay` (ray start outside the 3x3 cells read a random cell),
+`BouncingThrownObjectState` / `...2`, `CreateHelperObject`, `DrawGadgetCarousel`, `FillObjectVertexCache`,
+`InitWorldAfterLoad`, `MakeNodeGraphSymmetric`, `ResetActorMotion`, `SpawnBossProjectileEffect`.
+
+Test limits to remember: a NATIVE stub in `tools/difftest.py` wins over a setup's `rets` hook; `STACK_ARGS` is per callee for
+the whole run, so `RotateVectorByAngles` (input vector skipped by another setup) cannot see a wrong input: the `vel[0]` fix of
+`SpawnProjectile` was checked in the asm only, the other three `SpawnProjectile` fixes were checked by mutation.
+
+**Left (9, all graphics):** `GetMinMaxZ`, `DispatchSubdivision`, `SubdivideClosePrimitive`, `ClassifyScreenPoint`,
+`IsQuadOffScreen`, `RenderPolyHandlerColourIndexed`, `RenderPolyHandlerSubdivided`, `SetDrawAreaFromRecord`,
+`MultiplyMatricesGte`. They use the render core's own register conventions or the GTE; the test emulator cannot judge them.
 
 Reproduce (WSL), with 60 random cases and seed 1 as here:
 

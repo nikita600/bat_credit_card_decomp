@@ -1372,7 +1372,7 @@ typedef struct ProjKind {
     u16 damageIndex;             /* 0x24: GetShotDamageIndex */
     u8 pad26[2];
 #ifndef BAT_ORIGINAL_LAYOUT
-    u8 fnBits;                   /* low byte of the original address of fn: bits 3 and 4 turn homing off (SpawnProjectile) */
+    u8 fnBits;                   /* low byte of the original address of fn (data import only; nothing reads it) */
 #endif
 } ProjKind;
 ORIG_SIZE(ProjKind, 0x28);
