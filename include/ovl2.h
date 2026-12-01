@@ -19,7 +19,7 @@
 
 /* Entry of the pickup table of a map piece (MapObj.pickups, 20 bytes). */
 typedef struct PickupEnt {
-    struct FileSlot *slot;       /* 0x00: the pickup's state machine, NULL = no object */
+    u32 fileSlot;                /* 0x00: space of the run time slot pointer in the file; the pointer is PICKUP_SLOT: the pickup's state machine */
     /* 0x04: position inside the map block */
     u16 x;
     u16 z;
@@ -35,6 +35,8 @@ typedef struct PickupEnt {
     u16 model;                   /* 0x10: model number */
     u16 amount;                  /* 0x12 */
 } PickupEnt;
+_Static_assert(sizeof(PickupEnt) == 20, "PickupEnt is a file record");
+#define PICKUP_SLOT(rec) (*MapRecordSlot(MAP_REC_PICKUP, (rec)))
 
 /* Request / result blocks of MoveActorSimpleNonRotNonCollide (0x24 and 0x18 bytes). */
 typedef struct MoveReq {
@@ -54,10 +56,7 @@ typedef struct MoveReq {
 
 /* Spawn record of an enemy (0x24 bytes, in the table behind the world object; EnemyObj.data points to it). */
 typedef struct EnemyRec {
-    union {
-        void *f00;       /* 0x00 */
-        struct FileSlot *slot;   /* the state machine of the spawned enemy, NULL = not spawned */
-    };
+    u32 fileSlot;                /* 0x00: space of the run time slot pointer in the file; the pointer is ENEMY_SLOT: the state machine of the spawned enemy */
     u16 x;          /* 0x04 */
     u16 z;          /* 0x06 */
     u8 b08;           /* 0x08 */
@@ -81,6 +80,8 @@ typedef struct EnemyRec {
     u8 b20;                      /* 0x20: health percentage (0 = 100) */
     u8 pad21[3];
 } EnemyRec;
+_Static_assert(sizeof(EnemyRec) == 36, "EnemyRec is a file record");
+#define ENEMY_SLOT(rec) (*MapRecordSlot(MAP_REC_ENEMY, (rec)))
 
 /* An enemy object (enemies.c): the first 0x30 bytes are laid out like Actor, but 0x34 differs (a pointer to the kind
  * record). Only the fields used so far. */
@@ -403,7 +404,7 @@ typedef struct PauseEnt {
 /* ---- moving platforms / lifts (overlay2/vehicle.c) ---- */
 /* Entry of the platform table of a map object (MapObj.plats, 20 bytes). */
 typedef struct PlatEnt {
-    struct FileSlot *slot;       /* 0x00: the PlatformState slot, NULL until CreateLift made one */
+    u32 fileSlot;                /* 0x00: space of the run time slot pointer in the file; the pointer is PLAT_SLOT: the PlatformState slot */
     /* 0x04: start position inside the map block (low bits of the world position) */
     u16 x;
     u16 z;
@@ -420,6 +421,8 @@ typedef struct PlatEnt {
     u8 speedIdx;                 /* 0x12: index into PlatformSpeeds for speed kind 0 */
     u8 height;                   /* 0x13: start height in units of 32 */
 } PlatEnt;
+_Static_assert(sizeof(PlatEnt) == 20, "PlatEnt is a file record");
+#define PLAT_SLOT(rec) (*MapRecordSlot(MAP_REC_PLAT, (rec)))
 
 /* The object of a platform (FileSlot.obj / request of the PlatformState slot). It starts like an Actor. */
 #pragma pack(push, 4)

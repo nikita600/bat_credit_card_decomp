@@ -1912,7 +1912,7 @@ FileSlot *CreateEnemyFromChunk(void *list, MapObj *world, u16 idx)
     obj = (EnemyObj *)slot->request;
     obj->data = rec;
     model = rec->model;
-    rec->f00 = slot;
+    ENEMY_SLOT(rec) = slot;
     slot->flags = idx | 0x500;
     obj->map = world;
     obj->prevCell = world->cell;

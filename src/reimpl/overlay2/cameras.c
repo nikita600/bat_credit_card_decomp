@@ -1487,7 +1487,7 @@ int GetBlockFloorHeight(const TileRec *rec, int x, int z)
         if (o == 0) {
             return 0;
         }
-        e = o->plats[k].slot;
+        e = PLAT_SLOT(&o->plats[k]);
         if (e == 0) {
             return 0;
         }
@@ -1513,7 +1513,7 @@ int GetBlockCeilingHeight(const TileRec *rec, int x, int z)
         if (o == 0) {
             return 0x8000;
         }
-        e = o->plats[k].slot;
+        e = PLAT_SLOT(&o->plats[k]);
         if (e == 0) {
             return 0x8000;
         }

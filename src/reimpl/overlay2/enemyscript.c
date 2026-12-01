@@ -31,7 +31,7 @@ int ScriptEnemyActivityAdd(const ScriptCmd *cmd, Fsm *f)
     p = world->enemies + cmd->a;
     old = p->power;
     p->power = old + cmd->b;
-    e = p->slot;
+    e = ENEMY_SLOT(p);
     if (p->power < 0x80) {
         return 3;
     }
@@ -61,7 +61,7 @@ int ScriptEnemyActivitySub(const ScriptCmd *cmd, Fsm *f)
     }
     p = world->enemies + cmd->a;
     old = p->power;
-    e = p->slot;
+    e = ENEMY_SLOT(p);
     p->power = old - cmd->b;
     if (e == NULL) {
         return 3;
@@ -93,7 +93,7 @@ int ScriptEnemyActivitySet(const ScriptCmd *cmd, Fsm *f)
     p = world->enemies + cmd->a;
     old = p->power;
     p->power = cmd->b;
-    e = p->slot;
+    e = ENEMY_SLOT(p);
     if (p->power < 0x80) {
         if (old < 0x80) {
             return 3;
@@ -126,7 +126,7 @@ int ScriptMoveEnemyToScriptObject(const ScriptCmd *cmd, Fsm *f)
     if (!EnemyRecordExists(world, f->obj, cmd->a)) {
         return 3;
     }
-    e = world->enemies[cmd->a].slot;
+    e = ENEMY_SLOT(&world->enemies[cmd->a]);
     if (e != NULL) {
         dst = (Actor *)e->obj;
         dst->x = sc->pos[0];
@@ -139,13 +139,13 @@ int ScriptMoveEnemyToScriptObject(const ScriptCmd *cmd, Fsm *f)
 // 0x800C6588
 /* Condition test for the enemy record `p` with its slot `a1`: mode 0 -> a1 != 0, 1 -> a1 == 0, 2 -> activity byte 9 >= 0x80,
  * 3 -> byte 9 < 0x80, 4 -> halfword 0x18 == 0, 5 -> halfword 0x18 != 0; other modes give 1. */
-u32 TestEnemyRecord(u32 mode, u32 a1, EnemyRec *p)
+u32 TestEnemyRecord(u32 mode, const FileSlot *a1, EnemyRec *p)
 {
     switch (mode & 0xFFFF) {
     case 0:
-        return a1 != 0;
+        return a1 != NULL;
     case 1:
-        return a1 == 0;
+        return a1 == NULL;
     case 2:
         return p->power >> 7;
     case 3:
@@ -171,7 +171,7 @@ int ScriptWaitEnemyTest(const ScriptCmd *cmd, Fsm *f)
         return 1;
     }
     p = world->enemies + cmd->a;
-    if ((u16)TestEnemyRecord(cmd->b, (u32)(uptr)p->slot, p) != 0) {
+    if ((u16)TestEnemyRecord(cmd->b, ENEMY_SLOT(p), p) != 0) {
         return 3;
     }
     return 1;
@@ -188,7 +188,7 @@ int ScriptBranchEnemyTest(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     p = world->enemies + cmd->a;
-    if ((u16)TestEnemyRecord(cmd->b, (u32)(uptr)p->slot, p) != 0) {
+    if ((u16)TestEnemyRecord(cmd->b, ENEMY_SLOT(p), p) != 0) {
         return 2;
     }
     return 3;

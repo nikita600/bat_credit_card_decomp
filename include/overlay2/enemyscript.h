@@ -9,7 +9,7 @@ int ScriptEnemyActivityAdd(const ScriptCmd *cmd, Fsm *f);
 int ScriptEnemyActivitySub(const ScriptCmd *cmd, Fsm *f);
 int ScriptEnemyActivitySet(const ScriptCmd *cmd, Fsm *f);
 int ScriptMoveEnemyToScriptObject(const ScriptCmd *cmd, Fsm *f);
-u32 TestEnemyRecord(u32 mode, u32 a1, EnemyRec *p);
+u32 TestEnemyRecord(u32 mode, const FileSlot *a1, EnemyRec *p);
 int ScriptWaitEnemyTest(const ScriptCmd *cmd, Fsm *f);
 int ScriptBranchEnemyTest(const ScriptCmd *cmd, Fsm *f);
 int ScriptRemoveAllEnemies(void);

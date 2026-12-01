@@ -556,7 +556,7 @@ void RemoveEnemySlot(Fsm *s)
     }
     ResetAndActivateActor(o->block);
     pl = (Actor *)CurrentScene[0]->obj;
-    rec->f00 = NULL;
+    ENEMY_SLOT(rec) = NULL;
     if ((FileSlot *)pl->target == s) {
         (pl->target = 0);
     }

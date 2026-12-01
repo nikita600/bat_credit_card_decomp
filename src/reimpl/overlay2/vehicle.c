@@ -163,7 +163,7 @@ void LiftPlatformUnderActor(Actor *p, Actor *a)
         return;
     }
     ent = PLAT_ENT(a->map, k);
-    e = ent->slot;
+    e = PLAT_SLOT(ent);
     if (e == 0) {
         return;
     }
@@ -220,7 +220,7 @@ FileSlot *CreateLift(MapObj *L, int idx)
     }
     o = (PlatObj *)slot->obj;
     o->ent = ent;
-    ent->slot = slot;
+    PLAT_SLOT(ent) = slot;
     slot->flags = idx | 0x700;
     o->map = L;
     o->prevCell = L->cell;
@@ -347,7 +347,7 @@ int CheckPlatformAtRestEvent(const ScriptCmd *rec, void *obj)
     u32 k = rec->a;
 
     if (k < PLAT_COUNT(L)) {
-        FileSlot *p = (PLAT_ENT(L, k)->slot);
+        FileSlot *p = PLAT_SLOT(PLAT_ENT(L, k));
 
         if (p == 0) {
             return 2;
@@ -401,7 +401,7 @@ int HandleMovePlatformEvent(const ScriptCmd *rec, void *obj)
 
     if (k < PLAT_COUNT(L)) {
         PlatEnt *ent = PLAT_ENT(L, k);
-        FileSlot *p = ent->slot;
+        FileSlot *p = PLAT_SLOT(ent);
 
         if (p != 0) {
             u8 sub = rec->b;
@@ -442,7 +442,7 @@ int HandleMovePlatformFractionEvent(const ScriptCmd *rec, void *obj)
 
     if (k < PLAT_COUNT(L)) {
         PlatEnt *ent = PLAT_ENT(L, k);
-        FileSlot *p = ent->slot;
+        FileSlot *p = PLAT_SLOT(ent);
 
         if (p != 0) {
             int t = (int)(ent->hi - ent->lo) * rec->b;
@@ -472,7 +472,7 @@ int HandleSetPlatformModelEvent(const ScriptCmd *rec, void *obj)
 
         (ent->model = v);
         if (v != 0xFF) {
-            FileSlot *p = ent->slot;
+            FileSlot *p = PLAT_SLOT(ent);
 
             if (p != 0) {
                 SetupModelPlacement(v + 0x160, p->obj);

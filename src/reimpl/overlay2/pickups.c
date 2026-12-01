@@ -698,12 +698,12 @@ int PickupLogicState(Fsm *s)
             v = o->f40;
             if (v == -2) {
                 BreakModelIntoDebris(o, o->model);
-                rec->slot = NULL;
+                PICKUP_SLOT(rec) = NULL;
             } else {
                 if (v != -1) {
                     CreateEffectEmitter(o, (u16)v);
                 }
-                rec->slot = NULL;
+                PICKUP_SLOT(rec) = NULL;
             }
             return 2;
         }
@@ -820,7 +820,7 @@ FileSlot *CreatePickupObject(void *list, u8 *piece, u32 idx)
     }
     o = (FxObj *)slot->obj;
     (o->rec = e);
-    e->slot = slot;
+    PICKUP_SLOT(e) = slot;
     slot->flags = (u16)idx | 0x200;
     (o->map = (MapObj *)piece);
     o->prevCell = ((MapObj *)piece)->cell;
@@ -950,7 +950,7 @@ int ScriptPickupActivityAdd(const ScriptCmd *cmd, Fsm *f)
     e = piece->pickups + cmd->a;
     old = e->active;
     e->active = old + cmd->b;
-    slot = e->slot;
+    slot = PICKUP_SLOT(e);
     if (e->active < 0x80) {
         return 3;
     }
@@ -981,7 +981,7 @@ int ScriptPickupActivitySub(const ScriptCmd *cmd, Fsm *f)
     }
     e = piece->pickups + cmd->a;
     old = e->active;
-    slot = e->slot;
+    slot = PICKUP_SLOT(e);
     e->active = old - cmd->b;
     if (slot == 0) {
         return 3;
@@ -1013,7 +1013,7 @@ int ScriptPickupActivitySet(const ScriptCmd *cmd, Fsm *f)
     e = piece->pickups + cmd->a;
     old = e->active;
     e->active = cmd->b;
-    slot = e->slot;
+    slot = PICKUP_SLOT(e);
     if (e->active >= 0x80) {
         if (old < 0x80) {
             if (slot != 0) {
@@ -1043,7 +1043,7 @@ int ScriptMovePickupNearby(const ScriptCmd *cmd, Fsm *f)
     if ((u16)IsValidPickupIndex(piece, obj, cmd->a, GiveWorldPosnName) == 0) {
         return 3;
     }
-    slot = ((piece->pickups + cmd->a)->slot);
+    slot = (PICKUP_SLOT((piece->pickups + cmd->a)));
     if (slot == 0) {
         return 3;
     }
@@ -1061,13 +1061,13 @@ int ScriptMovePickupNearby(const ScriptCmd *cmd, Fsm *f)
 // 0x800B81F8
 /* Condition of a script test on a pickup entry: mode 0 = value non-zero, 1 = value zero, 2 = the entry is active (byte 0xA
  * >= 0x80), 3 = it is inactive; any other mode is true. */
-u32 TestPickupEntry(u32 mode, u32 value, PickupEnt *e)
+u32 TestPickupEntry(u32 mode, const FileSlot *value, PickupEnt *e)
 {
     switch ((u16)mode) {
     case 0:
-        return value != 0;
+        return value != NULL;
     case 1:
-        return value == 0;
+        return value == NULL;
     case 2:
         return e->active >> 7;
     case 3:
@@ -1090,7 +1090,7 @@ int ScriptWaitPickupTest(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     e = piece->pickups + cmd->a;
-    if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)e->slot, e) == 0) {
+    if ((u16)TestPickupEntry(cmd->b, PICKUP_SLOT(e), e) == 0) {
         return 1;
     }
     return 3;
@@ -1108,7 +1108,7 @@ int ScriptBranchPickupTest(const ScriptCmd *cmd, Fsm *f)
         return 3;
     }
     e = piece->pickups + cmd->a;
-    if ((u16)TestPickupEntry(cmd->b, (u32)(uptr)e->slot, e) == 0) {
+    if ((u16)TestPickupEntry(cmd->b, PICKUP_SLOT(e), e) == 0) {
         return 3;
     }
     return 2;

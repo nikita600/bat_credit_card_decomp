@@ -1206,6 +1206,11 @@ typedef struct SlotList {
 } SlotList;
 
 /* A world object shared by the map loader and renderer. */
+/* The records of a map file that have a state machine at run time. The file keeps four bytes for it; the pointer itself
+ * lives in MapObj.recordSlots, one per record. Use the *_SLOT macros. */
+enum { MAP_REC_ENEMY, MAP_REC_PICKUP, MAP_REC_ACTOR, MAP_REC_PLAT, MAP_REC_ANIM, MAP_REC_KINDS };
+#define MAP_REC_MAX 256          /* records of one kind in a map (the disc maps have at most 165) */
+
 typedef struct MapObj {
     s16 priority;                     /* 0x00: 0x800 when idle, else 0 or 2 */
     s16 cell;                     /* 0x02: index of the map cell it stands on (0xFFF = none) */
@@ -1248,6 +1253,7 @@ typedef struct MapObj {
     SlotList slots;              /* Slots that run on this map object. */
     u8 tableBytes[8];
     u8 kindOverride[0x20];       /* Replacement block kinds for kinds 0x64..0x83. */
+    struct FileSlot *recordSlots[MAP_REC_KINDS][MAP_REC_MAX];  /* see MAP_REC_*, cleared by ParseMapHeader */
 } MapObj;
 
 /* One trigger entry of a map object (6 bytes, MapObj.triggers). */
@@ -1738,8 +1744,9 @@ typedef struct AnimRec {
     u16 power;                   /* 0x02: >= 0x80 = running */
     u16 uvBase;                  /* 0x04: base uv reference */
     u16 uv;                      /* 0x06: current uv reference */
-    Fsm *slot;                   /* 0x08: slot running the loop script, NULL = none */
+    u32 fileSlot;                /* 0x08: space of the run time slot pointer in the file; the pointer is ANIM_SLOT: the slot running the loop script */
 } AnimRec;
+_Static_assert(sizeof(AnimRec) == 12, "AnimRec is a file record");
 
 /* Running script, the parameter block (Fsm.obj) of a script slot. */
 typedef struct EvScript {
@@ -1764,10 +1771,7 @@ typedef struct StartPos {
 typedef SlotList SlotQueue;
 
 typedef struct FsmParams {
-    union {
-        u32 w0;                  /* 0x00 */
-        struct FileSlot *slot;          /* the state machine of the record's actor, NULL = none */
-    };
+    u32 fileSlot;                /* 0x00: space of the run time slot pointer in the file; the pointer is ACTOR_SLOT: the state machine of the record's actor */
     /* 0x04: position inside the map block (low bits) */
     u16 x;
     u16 z;
@@ -1789,6 +1793,10 @@ typedef struct FsmParams {
     u16 h18;
     s16 h1A;
 } FsmParams;
+_Static_assert(sizeof(FsmParams) == 28, "FsmParams is a file record");
+#define ACTOR_SLOT(rec) (*MapRecordSlot(MAP_REC_ACTOR, (rec)))
+#define ANIM_SLOT(rec) (*MapRecordSlot(MAP_REC_ANIM, (rec)))
+struct FileSlot **MapRecordSlot(int kind, const void *rec);
 
 /* The object of a map actor state machine (Fsm.obj of the reaction / motion states in core/obj*.c): the first 0x30 bytes are
  * laid out like Actor; then come the actor record, the model and the state the reaction saved. */

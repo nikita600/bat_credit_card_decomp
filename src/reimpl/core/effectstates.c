@@ -30,7 +30,7 @@ s32 EffectDoneState(Fsm *f)
     if (p->bC != 0 && p->bC < 0x80) {
         StartObjectScript(obj, ScriptSlotList, p->bC);
     }
-    p->w0 = 0;
+    ACTOR_SLOT(p) = 0;
     p->b13 = 0x7F;
     return 2;
 }

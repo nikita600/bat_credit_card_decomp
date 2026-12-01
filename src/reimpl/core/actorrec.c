@@ -58,7 +58,7 @@ FileSlot *CreateActorFromRecord(SlotList *queue, MapObj *host, u32 index)
         if (slot == NULL) {
             return NULL;
         }
-        *(u16 *)(slot->obj + 0xF6) = rec->h16;      /* the spawned object is bigger than any known struct */
+        ((HpObj *)slot->obj)->hp = rec->h16;       /* the spawned object is a vehicle */
         return NULL;
     }
     if (!(u16)IsInMissionProgressWindow(rec->b14, rec->bB)) {
@@ -79,7 +79,7 @@ create:
     }
     obj = (FxObj *)slot->obj;
     (obj->rec = rec);
-    rec->slot = slot;
+    ACTOR_SLOT(rec) = slot;
     slot->flags = (u16)(index | 0x300);
     s0 = rec->b11 + 0xA0;
     if ((u16)IsKindInEffectRange(rec->b8)) {
@@ -210,7 +210,7 @@ int HandleAddEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     rec = HOST_REC(host, msg->a);
     old = rec->b13;
     rec->b13 = old + msg->b;
-    actor = rec->slot;
+    actor = ACTOR_SLOT(rec);
     if (rec->b13 < 0x80) {
         return 3;
     }
@@ -239,7 +239,7 @@ int HandleSubEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     }
     rec = HOST_REC(host, msg->a);
     old = rec->b13;
-    actor = rec->slot;
+    actor = ACTOR_SLOT(rec);
     rec->b13 = old - msg->b;
     if (actor == NULL || rec->b13 >= 0x80 || old < 0x80) {
         return 3;
@@ -264,7 +264,7 @@ int HandleSetEnergyMessage(const ScriptCmd *msg, Fsm *holder)
     }
     rec = HOST_REC(host, msg->a);
     old = rec->b13;
-    actor = rec->slot;
+    actor = ACTOR_SLOT(rec);
     rec->b13 = msg->b;
     if (rec->b13 >= 0x80) {
         if (old >= 0x80) {
@@ -313,7 +313,7 @@ int HandleCopyPositionMessage(const ScriptCmd *msg, Fsm *holder)
     if (!(u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, GiveWorldPosName)) {
         return 3;
     }
-    actor = (HOST_REC(host, msg->a)->slot);
+    actor = (ACTOR_SLOT(HOST_REC(host, msg->a)));
     if (actor != NULL) {
         EvScript *src = MSG_SCRIPT(holder);
         FxObj *dst = (FxObj *)actor->obj;
@@ -335,7 +335,7 @@ int HandleRecordConditionMessage(const ScriptCmd *msg, Fsm *holder)
 
     if ((u16)IsRecordIndexInRange4(host, MSG_SCRIPT(holder), msg->a, WaitTillName)) {
         FsmParams *rec = HOST_REC(host, msg->a);
-        Fsm *actor = rec->slot;
+        Fsm *actor = ACTOR_SLOT(rec);
 
         switch (msg->b) {
         case 0: cond = actor != NULL; break;
@@ -374,7 +374,7 @@ int HandleHitActorMessage(const ScriptCmd *msg, Fsm *holder)
         return 3;
     }
     rec = HOST_REC(host, msg->a);
-    actor = rec->slot;
+    actor = ACTOR_SLOT(rec);
     if (actor == NULL || (u32)(actor->state - 0xF) < 0xA || rec->b13 < 0x80) {
         return 3;
     }
@@ -403,7 +403,7 @@ int HandleRollActorMessage(const ScriptCmd *msg, Fsm *holder)
         return 3;
     }
     rec = HOST_REC(host, msg->a);
-    actor = rec->slot;
+    actor = ACTOR_SLOT(rec);
     if (actor == NULL) {
         return 3;
     }

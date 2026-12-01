@@ -19,7 +19,7 @@ int ScriptPickupActivityAdd(const ScriptCmd *cmd, Fsm *f);
 int ScriptPickupActivitySub(const ScriptCmd *cmd, Fsm *f);
 int ScriptPickupActivitySet(const ScriptCmd *cmd, Fsm *f);
 int ScriptMovePickupNearby(const ScriptCmd *cmd, Fsm *f);
-u32 TestPickupEntry(u32 mode, u32 value, PickupEnt *e);
+u32 TestPickupEntry(u32 mode, const FileSlot *value, PickupEnt *e);
 int ScriptWaitPickupTest(const ScriptCmd *cmd, Fsm *f);
 int ScriptBranchPickupTest(const ScriptCmd *cmd, Fsm *f);
 int ScriptGivePickup(const ScriptCmd *cmd, Fsm *f);

@@ -110,6 +110,11 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       are real pointers, `ApplyHitRecord` takes a `MoveOut *`. x86 replays are identical. x64 now stops in `LoadEnemyData`: `EnemyRec`,
       `PickupEnt`, `PlatEnt`, `FsmParams` and `AnimRec` are records inside map files (fixed file stride) with a run time pointer field.
       Next: move those pointers out of the file records.
+      Map file records (2026-12-01): `EnemyRec`, `PickupEnt`, `FsmParams`, `PlatEnt` and `AnimRec` keep their file layout (`_Static_assert`
+      on the size); the run time slot pointer of a record is in `MapObj.recordSlots`, read through `*_SLOT(rec)` (`MapRecordSlot`, core/map.c).
+      Both replays (3,000 gameplay frames and 2,200 frames with movies) are identical on x86 AND x64. The replays do not cover everything:
+      x64 still relies on addresses below 4 GB where a pointer is held in a 32 bit word. Left: pointer words in untyped tables
+      (`src/data/bind_*.c`), the `uptr` casts (`tools/ptr_audit.py --remaining`), removal of `PTR32_HANDLES` / `P32`.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
       (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.
