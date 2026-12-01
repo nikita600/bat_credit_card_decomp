@@ -6,6 +6,7 @@
 #endif
 
 #include "ovl1.h"
+#include "overlay_tables.h"
 #include "overlay1/frontend.h"
 #include "core/asset.h"
 #include "overlay6/saveload.h"
@@ -89,12 +90,12 @@ void PollCardPorts(int second)
     if ((PollFrameCounter & mask) == want0) {
         CardPresenceBits &= 0xFFFE;
         old = CardPresenceBits;
-        CardPresenceBits = ((u16)CheckCard(0) != 0) ? (old | 1) : old;
+        CardPresenceBits = ((u16)OVL_CALL(DeviceOps, CARD_CHECK, CheckCard)(0) != 0) ? (old | 1) : old;
     }
     if ((PollFrameCounter & mask) == want1) {
         CardPresenceBits &= 0xFFFD;
         old = CardPresenceBits;
-        CardPresenceBits = ((u16)CheckCard(1) != 0) ? (old | 2) : old;
+        CardPresenceBits = ((u16)OVL_CALL(DeviceOps, CARD_CHECK, CheckCard)(1) != 0) ? (old | 2) : old;
     }
     PollFrameCounter++;
 }
@@ -264,11 +265,15 @@ void InitFrontEnd(void)
     LoadFrontEndAsset(&AssetTable[1], TexturePageChunkName, TexturePageChunkName);
     LoadModelsSubFile(1, ModelChunkName);
     LoadFrontEndImages();
+#ifdef BAT_ORIGINAL_LAYOUT
+    OVL_LOAD(DeviceOps, &AssetTable[ASSET_OVERLAY6], OVERLAY_AREA_6);
+#else
     if (LoadEntryToBuffer(&AssetTable[ASSET_OVERLAY6], OVERLAY_AREA_6) == NULL) {
         HaltProgram();
         return;
     }
-    AllocSaveSlotBuffer();
+#endif
+    OVL_CALL(DeviceOps, CARD_ALLOC_BUFFER, AllocSaveSlotBuffer)();
     InitPadPorts(PadInitTable);
     EnableStickAsDpad();
     OrbitSpritesShown = 1;
@@ -286,8 +291,12 @@ void ShutdownFrontEnd(void)
     ReleaseSceneModels(0xFE);
     ReleaseModelsFromGeneration(FrontendModelGeneration);
     FreeLevelSfxBank();
+#ifdef BAT_ORIGINAL_LAYOUT
+    if (DeviceOps != NULL) {
+#else
     if ((AssetTable[ASSET_OVERLAY6].flags & 1) != 0) {
-        FreeSaveSlotBuffer();
+#endif
+        OVL_CALL(DeviceOps, CARD_FREE_BUFFER, FreeSaveSlotBuffer)();
         AssetTable[ASSET_OVERLAY6].buffer = NULL;
         UnloadAsset(&AssetTable[ASSET_OVERLAY6]);
     }
@@ -589,7 +598,7 @@ int WrapDeviceText(int a)
             WrappedTextLines[row * 0x80 + i] = 0;
         }
     }
-    if ((u16)FormatSaveResultMessage(a, buf) == 0) {
+    if ((u16)OVL_CALL(DeviceOps, CARD_RESULT_MESSAGE, FormatSaveResultMessage)(a, buf) == 0) {
         return 2;
     }
 #ifdef PLATFORM_PC
@@ -694,8 +703,8 @@ void EnterMemoryCardScreen(void)
     OrbitSpritesHidden = 1;
     EnterScreen();
     OrbitSpritesHidden = 0;
-    st[0] = CheckCard(0);
-    st[1] = CheckCard(1);
+    st[0] = OVL_CALL(DeviceOps, CARD_CHECK, CheckCard)(0);
+    st[1] = OVL_CALL(DeviceOps, CARD_CHECK, CheckCard)(1);
     cnt = (st[0] != 0);
     if (st[1] != 0) {
         cnt++;
@@ -713,7 +722,7 @@ void EnterMemoryCardScreen(void)
     } else if ((u16)cnt >= 2) {
         next = 0xA;
     } else {
-        r = LoadSaveFile(st[0] == 0, NULL);
+        r = OVL_CALL(DeviceOps, CARD_LOAD_FILE, LoadSaveFile)(st[0] == 0, NULL);
         next = (r != 0) ? WrapDeviceText(r) : 9;
     }
     BuildScreenMenu(next);
@@ -751,8 +760,8 @@ void LoadFromCardScreen(void)
     sel = CurrentMenuEntry;
     next = 2;
     if (sel == 0 || sel == 1) {
-        if ((u16)CheckCard(sel) != 0) {
-            r = LoadSaveFile(sel, 0);
+        if ((u16)OVL_CALL(DeviceOps, CARD_CHECK, CheckCard)(sel) != 0) {
+            r = OVL_CALL(DeviceOps, CARD_LOAD_FILE, LoadSaveFile)(sel, 0);
             next = WrapDeviceText(r);
             if (r == 0) {
                 next = 9;
@@ -786,10 +795,10 @@ void SaveToCardScreen(void)
     }
     sel = CurrentMenuEntry;
     if (sel == 0 || sel == 1 || sel == 2) {
-        if ((u16)GetSlotUsedWord(sel) == 0) {
+        if ((u16)OVL_CALL(DeviceOps, CARD_SLOT_USED, GetSlotUsedWord)(sel) == 0) {
             return;
         }
-        CopySlotTo(sel, OverlayLoadArea);
+        OVL_CALL(DeviceOps, CARD_COPY_SLOT, CopySlotTo)(sel, OverlayLoadArea);
         OpenSubMenu(6);
         return;
     }
@@ -2066,7 +2075,7 @@ void BuildScreenMenu(int screen)
         if (id & 0x8000) {
             id &= 0x7FFF;
             if (id < 7) {
-                cur->text = GetSlotLabel(id);
+                cur->text = OVL_CALL(DeviceOps, CARD_SLOT_LABEL, GetSlotLabel)(id);
             } else {
                 cur->text = (char *)LanguageTextBuffer + id * 0x80;
             }
@@ -2569,12 +2578,12 @@ void CardStatusScreen(void)
             CardSlotCooldown[0] = 0;
             CardSlotCooldown[1] = 0;
             CardPresenceBits = 0;
-            CardPresenceBits = (u16)CheckCard(0) != 0;
+            CardPresenceBits = (u16)OVL_CALL(DeviceOps, CARD_CHECK, CheckCard)(0) != 0;
             s1 = CardPresenceBits;
-            CardPresenceBits = ((u16)CheckCard(1) != 0) ? (s1 | 2) : s1;
+            CardPresenceBits = ((u16)OVL_CALL(DeviceOps, CARD_CHECK, CheckCard)(1) != 0) ? (s1 | 2) : s1;
             DisableFrameTimerEvent();
-            CardReadResult0 = (u16)GetCardFreeBlocks(0, TextStrings[0]);
-            CardReadResult1 = (u16)GetCardFreeBlocks(1, TextStrings[0]);
+            CardReadResult0 = (u16)OVL_CALL(DeviceOps, CARD_FREE_BLOCKS, GetCardFreeBlocks)(0, TextStrings[0]);
+            CardReadResult1 = (u16)OVL_CALL(DeviceOps, CARD_FREE_BLOCKS, GetCardFreeBlocks)(1, TextStrings[0]);
             EnableFrameTimerEvent();
             if ((CardPresenceBits & 1) && (CardReadResult0 >= 2 || (CardReadResult0 & 0x8000))) {
                 CardStatusScreenDone = 1;
@@ -2600,12 +2609,12 @@ void CardStatusScreen(void)
         }
         if (CardSlotCooldown[0] == 1) {
             DisableFrameTimerEvent();
-            CardReadResult0 = (u16)GetCardFreeBlocks(0, TextStrings[0]);
+            CardReadResult0 = (u16)OVL_CALL(DeviceOps, CARD_FREE_BLOCKS, GetCardFreeBlocks)(0, TextStrings[0]);
             EnableFrameTimerEvent();
         }
         if (CardSlotCooldown[1] == 1) {
             DisableFrameTimerEvent();
-            CardReadResult1 = (u16)GetCardFreeBlocks(1, TextStrings[0]);
+            CardReadResult1 = (u16)OVL_CALL(DeviceOps, CARD_FREE_BLOCKS, GetCardFreeBlocks)(1, TextStrings[0]);
             EnableFrameTimerEvent();
         }
         if (CardSlotCooldown[0] > 0) {

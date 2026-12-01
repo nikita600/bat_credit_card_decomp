@@ -253,7 +253,7 @@ def _dev_info(m, a):
     """DevInfoFn(a, &buf): the device writes a text (spaces, newlines, a literal backslash-n) into buf and returns non-zero."""
     texts = [b'', b'HELLO WORLD', b'A VERY LONG LINE OF TEXT THAT WRAPS ' * 4, b'LINE ONE' + bytes([92]) + b'nLINE TWO', b'A B C D E F G H I J K L M N O P',
              b'X' + bytes([10]) + b'Y' + bytes([10]) * 3 + b'Z', bytes([92]) + b'n' * 3, b' ' * 20 + b'END', b'NO' + bytes([92]) + b'x' + bytes([92])]
-    t = m.rng.choice(texts)[:0x80] + bytes([0])
+    t = m.rng.choice(texts)[:0x7F] + bytes([0])         # the callers' buffers are 0x80 bytes
     m.uc.mem_write(a[1] & 0x1fffffff, t)
     m.uc.reg_write(REG(2), m.rng.choice([0, 1, 1, 1, 1, 0x10000, 0x10001]))
 

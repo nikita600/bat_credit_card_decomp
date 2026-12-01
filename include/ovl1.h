@@ -417,4 +417,8 @@ void SetTextArea(int x, int y, int w, int h);
 void DrawCentredText(int x, char *s);
 void FreeAllPooledSlots(void);
 void PlaySoundFlat(u32 a);
+#ifdef BAT_ORIGINAL_LAYOUT
+GVAR_FAR(void **, DeviceOps);   /* function table of a loaded overlay (overlay_tables.h) */
+#endif
+
 #endif

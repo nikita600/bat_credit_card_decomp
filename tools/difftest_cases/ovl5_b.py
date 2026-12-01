@@ -156,14 +156,15 @@ def clamp(ctx):
 
 
 def strip_frame(ctx):
-    """UpdateStripScreen(a): driver table with fn1C = a stubbed function."""
+    """UpdateStripScreen(a): driver table with the CheckCard slot, as in the overlay."""
     rng = ctx.rng
     _state(ctx)
     a = ctx.hscratch(0x20)
     ctx.w16(a + 0x14, rng.choice([0, 8, 16, 1, 3, rng.getrandbits(16)]))
     ctx.args[0] = a
     vt = ctx.hscratch(0x40)
-    ctx.w32(vt + 0x1C, ctx.sym['IsScreenFxActive'])
+    ctx.w32(vt + 0x1C, ctx.sym['CheckCard'])
+    ctx.rets['CheckCard'] = lambda m: m.rng.choice([0, 0, 1, 5, 0xFFFF])
     ctx.w32(ctx.sym['ViewerDriverTable'], vt)
     ctx.w16(ctx.sym['PadSlot0State'], rng.choice([0, 0, 1, 5]))
     ctx.w16(ctx.sym['PadSlot1State'], rng.choice([0, 0, 1, 5]))

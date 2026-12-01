@@ -2,6 +2,7 @@
 /* OVL5 0x80010214-0x8001544C: hypothetical source file overlay5/batcomp2.c (likely; extent and name are ours) - name is a guess */
 
 #include "ovl5.h"
+#include "overlay_tables.h"
 #include "overlay5/batcomp2.h"
 #include "ovl4.h"
 #include "overlay6/saveload.h"
@@ -626,8 +627,8 @@ void UpdateStripScreen(Menu *a)
         u16 old0 = PadSlot0State;
         u16 old1 = PadSlot1State;
 
-        PadSlot0State = CheckCard(0);
-        PadSlot1State = CheckCard(1);
+        PadSlot0State = OVL_CALL(ViewerDriverTable, CARD_CHECK, CheckCard)(0);
+        PadSlot1State = OVL_CALL(ViewerDriverTable, CARD_CHECK, CheckCard)(1);
         if (PadSlot0State != 0 || (u16)PadSlot1State != 0) {
             ViewerPadFlags = (ViewerPadFlags | 1) & 0xFFF7;
         } else {
@@ -1116,7 +1117,7 @@ void DrawCommandButton(u16 *x, u16 *y, MenuItem *c)
  * record's index (`rec->f14`), plain (no stretching). */
 void DrawCaptionButton(u16 *x, u16 *y, MenuItem *rec, u32 unused)
 {
-    const char *text = GetSlotLabel((u16)rec->arg);
+    const char *text = OVL_CALL(ViewerDriverTable, CARD_SLOT_LABEL, GetSlotLabel)((u16)rec->arg);
 
     DrawButton(x, y, &rec->flags, unused, text, 0);
 }
@@ -1760,11 +1761,15 @@ void InitBatComputer(u32 a0)
     if ((u16)AllocVramSlot(&BC->vram2X) == 0) {
         CORE_FAIL(Batcomp2SourceName, 0xFF0);
     }
+#ifdef BAT_ORIGINAL_LAYOUT
+    OVL_LOAD(ViewerDriverTable, &AssetTable[ASSET_OVERLAY6], OVERLAY_AREA_6);
+#else
     if (LoadEntryToBuffer(&AssetTable[ASSET_OVERLAY6], OVERLAY_AREA_6) == NULL) {
         HaltProgram();
         return;
     }
-    AllocSaveSlotBuffer();
+#endif
+    OVL_CALL(ViewerDriverTable, CARD_ALLOC_BUFFER, AllocSaveSlotBuffer)();
     BC->curSrc = NULL;
     for (i = 0; (u16)i < 0x100; i++) {
         BC->subPics[(u16)i] = NULL;
@@ -1844,7 +1849,7 @@ void ExitBatComputer(void)
     s2 = BC->serialMem;
     FreeMessageSlotsFromGeneration2(BC->serialMsg);
     ReleaseModelsFromGeneration(BC->modelGen);
-    FreeSaveSlotBuffer();
+    OVL_CALL(ViewerDriverTable, CARD_FREE_BUFFER, FreeSaveSlotBuffer)();
     (AssetTable[ASSET_OVERLAY4].buffer = 0);
     UnloadAsset(&AssetTable[ASSET_OVERLAY4]);
     (AssetTable[ASSET_OVERLAY6].buffer = 0);
@@ -1919,10 +1924,10 @@ void ApplyPendingSpawnKind(void)
 /* Loads the Nostalgia data, pushes the minigame menu and starts the game. */
 void StartMinigame(void *a, Menu *b)
 {
-    if (LoadEntryToBuffer(&AssetTable[ASSET_OVERLAY4], OVERLAY_AREA_4) != NULL) {
+    if (OVL_LOAD(BC->ovl4Table, &AssetTable[ASSET_OVERLAY4], OVERLAY_AREA_4) != NULL) {
         PushMenu(a, b);
         SetCurrentMenu(&BcMenuAlt);
-        InitNostalgia();
+        OVL_CALL(BC->ovl4Table, NOSTALGIA_INIT, InitNostalgia)();
     }
 }
 
@@ -1930,14 +1935,14 @@ void StartMinigame(void *a, Menu *b)
 /* Runs one update of Nostalgia. */
 void CallMinigameUpdate(void)
 {
-    UpdateNostalgia();
+    OVL_CALL(BC->ovl4Table, NOSTALGIA_UPDATE, UpdateNostalgia)();
 }
 
 // 0x80014AEC
 /* Releases the Nostalgia state and restores the previous menu. */
 void CallMinigameExit(u32 a, u32 b)
 {
-    ExitNostalgia();
+    OVL_CALL(BC->ovl4Table, NOSTALGIA_EXIT, ExitNostalgia)();
     PopMenu();
 }
 
@@ -1963,7 +1968,7 @@ void ShowDriverMessage(int a)
 {
     char buf[0x80];
 
-    if ((u16)FormatSaveResultMessage(a, buf)) {
+    if ((u16)OVL_CALL(ViewerDriverTable, CARD_RESULT_MESSAGE, FormatSaveResultMessage)(a, buf)) {
         BC->rectX = 0x36;
         BC->rectY = 0x22;
         ShowLine(buf, 0);
@@ -1993,7 +1998,7 @@ void RunDriverAction(u32 a)
     BC->menuDataReady = 1;
     BC->curId = -1;
     BC->menuData = 0;
-    r = SaveSlotToCard((u16)a, BC->buf20);
+    r = OVL_CALL(ViewerDriverTable, CARD_SAVE_SLOT, SaveSlotToCard)((u16)a, BC->buf20);
     if (r == 0x11) {
         SetCurrentMenu(&BcMenuTop);
     }
@@ -2018,7 +2023,7 @@ void ConfirmPageHandler(Menu *page)
         switch (page->pageMode) {
         case 1:
             if (DriverMessageDone == 1) {
-                ShowDriverMessage(FormatCardCritical((u16)BC->curItem));
+                ShowDriverMessage(OVL_CALL(ViewerDriverTable, CARD_FORMAT, FormatCardCritical)((u16)BC->curItem));
                 RunDriverAction(page->action);
                 page->pageMode = 0;
             } else {
@@ -2039,10 +2044,10 @@ void ConfirmPageHandler(Menu *page)
     s1 = 0;
     if (((u16)page->cursorPos & 0x1F) == 0) {
         if (page != &BcMenuChoice) {
-            s1 = (u16)CheckCard(BC->curItem) == 0;
+            s1 = (u16)OVL_CALL(ViewerDriverTable, CARD_CHECK, CheckCard)(BC->curItem) == 0;
         } else {
-            p0 = CheckCard(0);
-            p1 = CheckCard(1);
+            p0 = OVL_CALL(ViewerDriverTable, CARD_CHECK, CheckCard)(0);
+            p1 = OVL_CALL(ViewerDriverTable, CARD_CHECK, CheckCard)(1);
             if (p0 == 0 && p1 == 0) {
                 BC->rectX = 0x36;
                 BC->rectY = 0x22;
@@ -2080,8 +2085,8 @@ void ConfirmPageHandler(Menu *page)
 void ConfirmItemChosen(MenuItem *item, Menu *page)
 {
     page->action = (u16)item->arg;
-    if ((u16)ReadCardCritical((u16)BC->curItem) != 0) {
-        if ((u16)GetCurrentCard() != 0) {
+    if ((u16)OVL_CALL(ViewerDriverTable, CARD_READ_CRITICAL, ReadCardCritical)((u16)BC->curItem) != 0) {
+        if ((u16)OVL_CALL(ViewerDriverTable, CARD_SLOT_USED, GetSlotUsedWord)((u16)item->arg) != 0) {
             page->pageMode = 2;
             BC->slotFlag = 1;
             DriverMessageId = 0x4A;
@@ -2115,13 +2120,13 @@ void GameSlotSelected(MenuItem *item)
 
     BC->curItem = (u16)item->arg;
     ShowSlotLineMessage();
-    if ((u16)CheckCard(item->arg) == 0) {
+    if ((u16)OVL_CALL(ViewerDriverTable, CARD_CHECK, CheckCard)(item->arg) == 0) {
         ShowLine(NULL, 0);
         return;
     }
     BC->menuDataReady = 1;
     BC->curId = -1;
-    r = LoadSaveFile((u16)item->arg, BC->buf20);
+    r = OVL_CALL(ViewerDriverTable, CARD_LOAD_FILE, LoadSaveFile)((u16)item->arg, BC->buf20);
     if (r == 0 || r == 5) {
         SetCurrentMenu(&BcMenuResult);
     } else {
@@ -2136,8 +2141,8 @@ void GameSlotSelected(MenuItem *item)
  * words and opens the controller menu; without any it shows the message and goes back. */
 void PollControllersForMenu(void)
 {
-    u16 p0 = CheckCard(0);
-    u16 p1 = CheckCard(1);
+    u16 p0 = OVL_CALL(ViewerDriverTable, CARD_CHECK, CheckCard)(0);
+    u16 p1 = OVL_CALL(ViewerDriverTable, CARD_CHECK, CheckCard)(1);
 
     if (p0 != 0 || p1 != 0) {
         u16 v = MinigamePadFlagsA;

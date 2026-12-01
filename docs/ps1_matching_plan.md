@@ -122,7 +122,7 @@ A byte or instruction match is not required. C code is correct when it behaves l
 checked by replacing verified functions in the original program in batches and playing (anything unverified stays original).
 `CC1PSX` is optional for this route.
 
-difftest (`-n 60`) over all modules: **117 failures at the start, 89 now** (36 since `ef20385`, 53 older).
+difftest (`-n 60`) over all modules: **117 failures at the start, 81 now** (28 since `ef20385`, 53 older).
 
 Because original and C functions are mixed, a C function must keep the original interface. Where a port needs another one,
 the header selects it under `BAT_ORIGINAL_LAYOUT` (example: `PLAY_SOUND_FROM`, `include/core/soundreq.h`).
@@ -131,10 +131,12 @@ Fixed so far: `TurnObjectTowards` takes the object again; `FireTrigger` and `Pus
 `PlaySoundFromSource` takes the object on the PS1, and `RunActorCommandQueue` plays from the object again (it used the other
 object's position, on PC too); two list walks are inline as in the original.
 
+The calls through the overlay tables (`DeviceOps`, `ViewerDriverTable`, `Overlay5FunctionTable`, `BC->ovl4Table`) are back
+for the PS1 build (`include/overlay_tables.h`; PC still calls directly). Found there: `ConfirmItemChosen` called
+`GetCurrentCard` instead of `GetSlotUsedWord(item->arg)`, on PC too.
+
 Open groups of the new failures:
 
-* calls through the overlay tables (`ViewerDriverTable`, `Overlay5FunctionTable`, `DeviceOps`, `BC->ovl4Table`) became direct
-  calls and the tables are no longer stored: original code that reads them would break;
 * map loader: request structures and callbacks (`FileIoHandler` interface, slot sizes), the largest group;
 * model setup (`AddModelEntry`, model chunk handlers, draw functions);
 * `PlayMovie` (extra `path` argument), `InitParticlePool` and single cases.

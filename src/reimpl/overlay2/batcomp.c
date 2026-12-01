@@ -2,6 +2,7 @@
 /* OVL2 0x800C007C-0x800C1914: hypothetical source file overlay2/batcomp.c (anchored by an assert string; extent and name are ours) */
 
 #include "ovl2.h"
+#include "overlay_tables.h"
 #include "overlay2/batcomp.h"
 #include "overlay5/batcomp2.h"
 #include "core/asset.h"
@@ -260,7 +261,7 @@ void DrawInfoCoordinateLines(void)
 
     if (t == 0x1A || (t - 0x1D) < 2) {
         DrawHintRecord(6);
-        DrawCommandIconStrip(6);
+        OVL_CALL(Overlay5FunctionTable, BATCOMP_ICON_STRIP, DrawCommandIconStrip)(6);
     } else {
         int s0 = (PanelSlidePhase * 250) / 4096;
         int s1;
@@ -289,7 +290,7 @@ void FindMapEntryUnderCursor(int a0, int a1, int a2, Menu *c)
     u16 id;
 
     if (t == 0x1A || (t - 0x1D) < 2) {
-        u32 *cells = LoadMenuDataFile();
+        u32 *cells = OVL_CALL(Overlay5FunctionTable, BATCOMP_MENU_DATA, LoadMenuDataFile)();
 
         id = DrawOverviewMap((s16)(c->defX - 0x16), (s16)(c->defY - 0xF), (struct MapRect *)PictureMapRect, cells);
         c->action = id;
@@ -358,8 +359,8 @@ int GetCursorStep(int a, u32 b)
 void RunOverlay5(u32 level)
 {
     EnableStickAsDpad();
-    if (LoadEntryToBuffer(&AssetTable[ASSET_OVERLAY5], OverlayLoadArea) != NULL) {
-        InitBatComputer((u16)level);
+    if (OVL_LOAD(Overlay5FunctionTable, &AssetTable[ASSET_OVERLAY5], OverlayLoadArea) != NULL) {
+        OVL_CALL(Overlay5FunctionTable, BATCOMP_INIT, InitBatComputer)((u16)level);
     }
 }
 
@@ -370,7 +371,7 @@ void ShutdownOverlay5(void)
     DisableStickAsDpad();
     (AssetTable[ASSET_OVERLAY5].buffer = 0);
     UnloadAsset(&AssetTable[ASSET_OVERLAY5]);
-    ExitBatComputer();
+    OVL_CALL(Overlay5FunctionTable, BATCOMP_EXIT, ExitBatComputer)();
     GameFlags &= ~0x200;
 }
 
@@ -384,7 +385,7 @@ void TimedRunOverlay5Function(void)
     RootCounterSamples[PROF_WORLD].total = 0;
     UpdateGameVariables(1);
     FiredEventCount = 0;
-    UpdateBatComputer();
+    OVL_CALL(Overlay5FunctionTable, BATCOMP_UPDATE, UpdateBatComputer)();
     now = GetRCnt(0xF2000001) - RootCounterSamples[PROF_WORLD].last;
     RootCounterSamples[PROF_WORLD].total = RootCounterSamples[PROF_WORLD].total + now;
     (RootCounterSamples[PROF_WORLD].last = now);

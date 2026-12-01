@@ -1541,4 +1541,8 @@ GVAR_FAR(Menu, CursorMenu);
 #define SoundMenuCursor (SoundMenuItems[0].arg)
 #define SoundMenuMode (SoundSubMenu.pageMode)
 
+#ifdef BAT_ORIGINAL_LAYOUT
+GVAR_FAR(void **, Overlay5FunctionTable);   /* function table of a loaded overlay (overlay_tables.h) */
+#endif
+
 #endif

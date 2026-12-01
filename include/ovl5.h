@@ -105,7 +105,11 @@ typedef struct BatCompState {
     char text_D54[0x80];         /* 0xD54: name / text buffer */
     u8 picBuf[0x8000];           /* 0xDD4: unpacked picture data (UnpackData) */
     const char *texts[400];            /* 0x8DD4: the text pointer table (LoadMessagesByIdKind) */
+#ifdef BAT_ORIGINAL_LAYOUT
+    void **ovl4Table;                  /* 0x9414: the OVERLAY4 function words (overlay_tables.h) */
+#endif
 } BatCompState;
+ORIG_SIZE(BatCompState, 0x9418);
 
 
 
@@ -231,5 +235,9 @@ GVAR_FAR(MenuInput, EntryListAlt, [7]);
 #define ListOriginY (EntryListMenu.defY)
 #define ListScrollX (*(u16 *)&EntryListMenu.pageMode)
 #define ListScrollY (EntryListMenu.action)
+
+#ifdef BAT_ORIGINAL_LAYOUT
+GVAR_FAR(void **, ViewerDriverTable);   /* function table of a loaded overlay (overlay_tables.h) */
+#endif
 
 #endif
