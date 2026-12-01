@@ -142,9 +142,14 @@ What the port had changed for the PS1 build:
 Bugs of the C code found on the way, on PC too: `RunActorCommandQueue` played sounds at the wrong object;
 `ConfirmItemChosen` asked the wrong card function.
 
-The build now uses `-G0` (same 51 failures, no new ones). Two test images wait for a DuckStation run (digital pad), in
-`build/ps1-test/`: `a-all-c` (everything from C) and `b-original-render` (the never verified render / GTE functions put back).
-Next: that test, then the 51 older failures.
+The build uses `-G0` (same 51 failures). First DuckStation run (2026-12-01): everything up to the level load works, then an
+unhandled exception. **Cause found:** `SetupMapView` read `ra` back from the scratchpad stack (a sibling call restored the
+stack after the epilogue loads). Fixed with `-fno-optimize-sibling-calls`; `tools/reimpl_build.py` now checks every
+function that switches stacks. difftest cannot see this class (`SetSp` is a stub).
+
+**Second run (2026-12-01): both images work** (user, DuckStation), including the one with everything from C. How much of the
+game was played is not recorded here; a longer playthrough and the 51 older difftest failures are open. The next goal is the
+new control scheme (step 5).
 
 ## The plan
 

@@ -115,6 +115,34 @@ def overflow_plan(prepared):
     return ovf, pos
 
 
+def check_stack_switches(elf):
+    """Code between the two SetSp calls of PLAT_STACK_ENTER / LEAVE runs on the scratchpad stack, which the compiler does
+    not know: it must not read back anything from its frame there (a sibling call restoring ra before the second SetSp
+    crashed the game; difftest cannot see it, SetSp is a stub there)."""
+    name, inside, pending, bad = None, False, 0, []
+    for line in run([CROSS + 'objdump', '-d', '--no-show-raw-insn', elf]).splitlines():
+        label = re.match(r'[0-9a-f]+ <\.text\.(\w+)>:', line)
+        if label:
+            if inside:
+                bad.append(name + ': the stack is not switched back')
+            name, inside, pending = label[1], False, 0
+            continue
+        parts = line.split('\t')
+        if len(parts) < 2:
+            continue
+        op, args = parts[1].strip(), parts[2] if len(parts) > 2 else ''
+        if inside and op.startswith('l') and args.endswith('(sp)'):
+            bad.append('%s: %s %s on the switched stack' % (name, op, args))
+        if pending:                         # the delay slot of SetSp still runs on the old stack pointer
+            inside, pending = not inside, 0
+        if op in ('jal', 'j') and args.endswith('<SetSp>'):
+            if op == 'j':
+                bad.append(name + ': SetSp as a sibling call')
+            pending = 1
+    if bad:
+        sys.exit('stack switch check failed (use -fno-optimize-sibling-calls): ' + '; '.join(bad))
+
+
 def build(mod, prepared, overflow_base=OVF_BASE):
     syms, objs, funcs, _ = prepared
     elf, binfile = mod.elf, mod.orig
@@ -136,6 +164,7 @@ def build(mod, prepared, overflow_base=OVF_BASE):
     ld.append('  /DISCARD/ : { *(*) }\n}')
     open(mod.objdir + '/reimpl.ld', 'w').write('\n'.join(ld))
     run([CROSS + 'ld', '-EL', '-T', mod.objdir + '/reimpl.ld', '--just-symbols=' + elf, '-o', mod.objdir + '/reimpl.elf'] + objs)
+    check_stack_switches(mod.objdir + '/reimpl.elf')
     data = bytearray(open(binfile, 'rb').read())
     ovf_data = bytearray(pos)
     ovf_info = {}

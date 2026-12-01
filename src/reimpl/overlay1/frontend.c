@@ -1,4 +1,4 @@
-/* cflags: -fno-inline -fno-ipa-pure-const -fno-tree-loop-distribute-patterns -fno-jump-tables -fno-tree-switch-conversion -fno-ipa-cp -fno-ipa-sra -fno-ipa-icf */
+/* cflags: -fno-inline -fno-optimize-sibling-calls -fno-ipa-pure-const -fno-tree-loop-distribute-patterns -fno-jump-tables -fno-tree-switch-conversion -fno-ipa-cp -fno-ipa-sra -fno-ipa-icf */
 /* OVL1 0x8008E010-0x80094C54: hypothetical source file overlay1/frontend.c (likely; extent and name are ours) */
 
 #ifdef PLATFORM_PC

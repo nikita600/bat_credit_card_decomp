@@ -1,4 +1,4 @@
-/* cflags: -fschedule-insns -fno-jump-tables -fno-inline -fno-ipa-pure-const -fno-ipa-cp -fno-ipa-sra -fno-ipa-icf */
+/* cflags: -fschedule-insns -fno-optimize-sibling-calls -fno-jump-tables -fno-inline -fno-ipa-pure-const -fno-ipa-cp -fno-ipa-sra -fno-ipa-icf */
 /* MAIN 0x80026DAC-0x80028B88: hypothetical source file mocap/mocap.c (guess; extent and name are ours) */
 
 #include "game.h"
