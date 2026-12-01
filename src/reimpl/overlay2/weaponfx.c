@@ -178,7 +178,7 @@ int MuzzleFlashState(Fsm *f)
 {
     FxObj *s7 = (FxObj *)f->obj;
     FxObj *s4 = (FxObj *)s7->p4C;
-    u8 *s5 = (u8 *)&s7->flags;
+    u8 *s5 = (u8 *)&s7->chain;
     u32 st = f->state;
     u8 *tbl;
     u32 n;
@@ -198,7 +198,7 @@ int MuzzleFlashState(Fsm *f)
     s32 z;
 
     if (st == 0x19) {
-        if (s7->flags != 0) {
+        if (s7->chain != NULL) {
             goto draw;
         }
         return 2;
@@ -247,7 +247,7 @@ int MuzzleFlashState(Fsm *f)
         MulMatrix(mat, mat2);
         fp = (s16)s1->stickY > 0;
     }
-    s2 = (Particle *)(uptr)(u32)s7->flags;
+    s2 = s7->chain;
     for (i = 0; i < n; i++) {
         sv[0] = FLD16(tbl, i * 8);
         sv[1] = FLD16(tbl, i * 8 + 2);
@@ -258,7 +258,7 @@ int MuzzleFlashState(Fsm *f)
         }
         s0 = s2;
         if (s2 != NULL) {
-            s2 = (Particle *)(uptr)(u32)s2->next;
+            s2 = s2->next;
         } else {
             s0 = (Particle *)AllocParticle((Actor *)s4, s5);
         }
@@ -288,14 +288,14 @@ int MuzzleFlashState(Fsm *f)
         if ((fp & 0xFFFF) != 0) {
             s0 = s2;
             if (s0 != NULL) {
-                s2 = (Particle *)(uptr)(u32)s0->next;
+                s2 = s0->next;
                 s1p = s2;
             } else {
                 s0 = (Particle *)AllocParticle((Actor *)s4, s5);
                 s1p = s2;
             }
             if (s1p != NULL) {
-                s2 = (Particle *)(uptr)(u32)s1p->next;
+                s2 = s1p->next;
             } else {
                 s1p = (Particle *)AllocParticle((Actor *)s4, s5);
             }
@@ -529,7 +529,7 @@ int OrbitingSparksState(Fsm *f)
 {
     FxObj *s0 = (FxObj *)f->obj;
     u8 *s4 = (u8 *)s0->p4C;
-    u8 *s3 = (u8 *)&s0->flags;
+    u8 *s3 = (u8 *)&s0->chain;
     u32 st = f->state;
     Particle *p;
     u8 *head;
@@ -539,11 +539,11 @@ int OrbitingSparksState(Fsm *f)
 
     (s0->model = GetTextureOffset(6));
     if (st == 0x19) {
-        head = (u8 *)(uptr)(u32)s0->flags;
+        head = (u8 *)s0->chain;
         if (head == NULL) {
             return 2;
         }
-        if (head < ParticlePool || head > ParticlePool + 0x15D4) {
+        if (head < (u8 *)ParticlePool || head > (u8 *)(ParticlePool + 0x7F)) {
             return 2;
         }
         goto draw;

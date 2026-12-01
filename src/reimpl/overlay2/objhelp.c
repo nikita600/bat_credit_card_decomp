@@ -385,11 +385,10 @@ FileSlot *CreateHelperObject(Actor *a)
         o->rotZ = v;
         o->cell = a->cell;
         o->map = a->map;
-        v = (u32)(uptr)a->tile;
+        o->tile = (const u8 *)a->tile;
         o->parent = a;
         o->attached = 0;
-        o->tile = (const u8 *)(uptr)(u32)v;
-        InsertSlotAtFront(GameSlotQueue[0], s1);
+                InsertSlotAtFront(GameSlotQueue[0], s1);
     }
     return s1;
 }

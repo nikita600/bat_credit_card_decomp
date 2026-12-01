@@ -1,43 +1,32 @@
 /* PC backend: load registered objects from the user's game files. */
 #include <string.h>
 #include "types.h"
-#include "reloc.h"
 #include "data_layer.h"
 
 #define SDECL(M) \
     extern const StateObj StateObjs_##M[]; \
     extern const int StateObjCount_##M;
-#define IMPORT_DECL(C) extern const DataBindingTable C##Bindings;
-#define SETUP(I, M, C, B) \
+#define SETUP(I, M, C) \
     Mods[I].state = StateObjs_##M; Mods[I].stateCount = StateObjCount_##M; \
-    Mods[I].import = Data_Import##C; Mods[I].bindings = B;
+    Mods[I].import = Data_Import##C;
 
 typedef struct ModInfo {
     const StateObj *state;
     int stateCount;
     int (*import)(const u8 *image, u32 length);
-    const DataBindingTable *bindings;
 } ModInfo;
 
 SDECL(main) SDECL(ovl1) SDECL(ovl2) SDECL(ovl4) SDECL(ovl5) SDECL(ovl6)
-IMPORT_DECL(Main) IMPORT_DECL(Ovl1) IMPORT_DECL(Ovl2) IMPORT_DECL(Ovl5)
-extern const DataBindingTable MainOvl1Bindings;
-extern const DataBindingTable MainOvl2Bindings;
-extern const DataBindingTable Ovl5Ovl1Bindings;
-extern const DataBindingTable Ovl5Ovl2Bindings;
-
 static ModInfo Mods[DATA_MODULES];
-static int Resident;
 
 void Data_Init(void)
 {
-    Resident = DATA_MAIN;
-    SETUP(DATA_MAIN, main, Main, &MainBindings)
-    SETUP(DATA_OVL1, ovl1, Ovl1, &Ovl1Bindings)
-    SETUP(DATA_OVL2, ovl2, Ovl2, &Ovl2Bindings)
-    SETUP(DATA_OVL4, ovl4, Ovl4, NULL)
-    SETUP(DATA_OVL5, ovl5, Ovl5, &Ovl5Bindings)
-    SETUP(DATA_OVL6, ovl6, Ovl6, NULL)
+    SETUP(DATA_MAIN, main, Main)
+    SETUP(DATA_OVL1, ovl1, Ovl1)
+    SETUP(DATA_OVL2, ovl2, Ovl2)
+    SETUP(DATA_OVL4, ovl4, Ovl4)
+    SETUP(DATA_OVL5, ovl5, Ovl5)
+    SETUP(DATA_OVL6, ovl6, Ovl6)
 }
 
 int Data_Import(const u8 *image, u32 length, const DataImportField *fields, int fieldCount,
@@ -79,22 +68,6 @@ int Data_Import(const u8 *image, u32 length, const DataImportField *fields, int 
     return 1;
 }
 
-static void ApplyBindings(const DataBindingTable *table)
-{
-    int i;
-
-    for (i = 0; i < table->count; i++) {
-        const DataBinding *binding = &table->entries[i];
-        u32 word;
-
-        memcpy(&word, binding->slot, sizeof(word));
-        if (word == binding->expected) {
-            word = Reloc_HostWord(binding->target);
-            memcpy(binding->slot, &word, sizeof(word));
-        }
-    }
-}
-
 int Data_ImportModule(int mod, const u8 *image, u32 length)
 {
     const ModInfo *m = &Mods[mod];
@@ -106,25 +79,5 @@ int Data_ImportModule(int mod, const u8 *image, u32 length)
     for (i = 0; i < m->stateCount; i++) {
         memset(m->state[i].host, 0, m->state[i].size);
     }
-    if (m->bindings != NULL) {
-        ApplyBindings(m->bindings);
-    }
-    if (mod == DATA_OVL5) {
-        if (Resident == DATA_OVL1) {
-            ApplyBindings(&Ovl5Ovl1Bindings);
-        } else if (Resident == DATA_OVL2) {
-            ApplyBindings(&Ovl5Ovl2Bindings);
-        }
-    }
     return 1;
-}
-
-void Data_BindResident(int mod)
-{
-    Resident = mod;
-    if (mod == DATA_OVL1) {
-        ApplyBindings(&MainOvl1Bindings);
-    } else if (mod == DATA_OVL2) {
-        ApplyBindings(&MainOvl2Bindings);
-    }
 }

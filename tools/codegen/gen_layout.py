@@ -20,7 +20,7 @@ NL = chr(10)
 TAB = chr(9)
 STATE_MODULES = ('main', 'ovl1', 'ovl2', 'ovl4', 'ovl5', 'ovl6')
 # Original strides for records imported into native layouts.
-FILE_RECORD_SIZE = {'MapObj': 1704, 'ProjKind': 40, 'SmokeDesc': 8, 'HudLine': 8, 'LevelRec': 8, 'Ovl1Grad': 20, 'ActorDef': 0x60, 'Menu': 36, 'MenuInput': 8, 'MenuItem': 28, 'ComboRec': 12, 'PadScript': 8, 'ScriptRec': 32}
+FILE_RECORD_SIZE = {'Particle': 44, 'MapObj': 1704, 'ProjKind': 40, 'SmokeDesc': 8, 'HudLine': 8, 'LevelRec': 8, 'Ovl1Grad': 20, 'ActorDef': 0x60, 'Menu': 36, 'MenuInput': 8, 'MenuItem': 28, 'ComboRec': 12, 'PadScript': 8, 'ScriptRec': 32}
 
 
 def split_type(t):

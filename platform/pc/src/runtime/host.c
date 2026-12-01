@@ -15,9 +15,6 @@
 #include "data_layer.h"
 #include "plat_host.h"
 
-#if defined(_WIN64) != defined(PTR32_HANDLES)
-#error "Select the PC build architecture that matches the MinGW toolchain"
-#endif
 
 #define EXE_PATH   "disc/file_system/SLUS_003.93"
 #define EXE_HEADER 0x800u

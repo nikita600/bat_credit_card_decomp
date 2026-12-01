@@ -527,11 +527,11 @@ void CloseMenuAndResetMessage(void)
 }
 
 // 0x80011364
-void OpenMenu(u32 a, u32 b)
+void OpenMenu(void *a, Menu *b)
 {
-    PushMenu(a, b);
+    PushMenu(0, b);
     SetCurrentMenu(&EntryListMenu);
-    LeaveViewerPage((u32)a, (Menu *)&EntryListMenu);
+    LeaveViewerPage(0, &EntryListMenu);
     View3dSpinX = 0;
     View3dSpinY = 0;
     View3dSpinZ = 0;
@@ -548,7 +548,7 @@ void OpenMenu(u32 a, u32 b)
 // 0x80011410
 /* Opens the data record behind menu item `a` (a->f14 = record index): record kind (bits 6..8 of its first halfword)
  * 6 loads its sub file; any non-zero kind pushes the menu `b` with the entry's menu. */
-void OpenRecord(MenuItem *a, u32 b)
+void OpenRecord(MenuItem *a, Menu *b)
 {
     AssetEntry *e = &AssetTable[BatcompFileIds[AreaVariant[0]]];
     EventRecord *rec = GetEventRecord((u16)a->arg);
@@ -559,7 +559,7 @@ void OpenRecord(MenuItem *a, u32 b)
             LoadScreenSubFile(e, rec->b08);
         }
         LastSelectedItemId = (u16)a->arg;
-        PushMenu((int)(uptr)a, b);
+        PushMenu(0, b);
         ClearLeftButtonCodes();
         ClearCursorMarkers();
         SetCurrentMenu(&BcMenuEntryList);
@@ -900,14 +900,14 @@ void PageUp(u32 unused, Menu *b)
  * scroll values and clears the viewer flag. `b->f20` is the page mode. */
 void LeaveViewerPage(u32 unused, Menu *b)
 {
-    u32 list;
+    MenuInput *list;
 
     if (BC->multiSelect != 0) {
-        list = (u32)(uptr)EntryListAlt;
+        list = EntryListAlt;
         b->pageMode = 3;
     } else {
         b->pageMode = 0;
-        list = (u32)(uptr)EntryListMain;
+        list = EntryListMain;
     }
     ResetEntryList(list);
     StopXaStreamNow();
@@ -1398,7 +1398,7 @@ int RecordKindHasPicture(u32 id)
  * caption (name, plus the "(a b)" values for kind 6 records that have them) in the strip or the list font, plus the
  * strip's slot marker. Items outside the visible window are skipped. `item` is the list entry, `page` the page object
  * (page->f20 == 3 is the strip page, page->fA the scroll position). */
-void DrawRecordListLine(u16 *yp, u32 unused, MenuItem *item, Menu *page)
+void DrawRecordListLine(u16 *yp, const void *unused, MenuItem *item, Menu *page)
 {
     u16 fp = (page->pageMode == 3);
     u16 pidx = 1;
@@ -1545,7 +1545,7 @@ void LoadRecordGroup(EventRecord *rec)
  * or the spinning 3D model `arg` + 0xE0 (2) between two clipping draw areas. Then the info line of the record
  * (flags bit 15: name of the group, bit 13: text of a kind 1 record) is formatted into BC + 0xB54 as "%s%s%s" with
  * `sel` selecting the title text, and drawn clipped to the page's text box with QueueMessage. */
-void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32 mode_, u32 arg_, u32 sel_, u32 extra)
+void DrawRecordDetail(u32 pidx_, const void *unused1, const void *unused2, EventRecord *rec, u32 mode_, u32 arg_, u32 sel_, u32 extra)
 {
     u16 arg = arg_;
     u16 pidx = pidx_;
@@ -1678,14 +1678,14 @@ void DrawRecordDetail(u32 pidx_, u32 unused1, u32 unused2, EventRecord *rec, u32
 /* Draws list item `item` (x = a0, y = a1 as passed through) of the page `page` by the page mode: modes 0 and 3 are the
  * plain list lines (DrawRecordListLine); mode 1 / 2 show the selected record's detail view (DrawRecordDetail) for the left /
  * right page, only when the item is selected (flags bit 2); mode 1 also drops the highlight bit 7 of the record. */
-void DrawListItem(u32 a0, u32 a1, MenuItem *item, Menu *page)
+void DrawListItem(s16 *a0, s16 *a1, MenuItem *item, Menu *page)
 {
     EventRecord *rec = GetEventRecord((u16)item->arg);
 
     switch (page->pageMode) {
     case 0:
     case 3:
-        DrawRecordListLine((u16 *)(uptr)(u32)a0, a1, item, page);
+        DrawRecordListLine((u16 *)a0, a1, item, page);
         break;
     case 1:
         if (item->flags & 4) {
@@ -1907,10 +1907,10 @@ void ApplyPendingSpawnKind(void)
 
 // 0x80014A18
 /* Loads the Nostalgia data, pushes the minigame menu and starts the game. */
-void StartMinigame(u32 a, u32 b)
+void StartMinigame(void *a, Menu *b)
 {
     if (LoadEntryToBuffer(&AssetTable[ASSET_OVERLAY4], OVERLAY_AREA_4) != NULL) {
-        PushMenu(a, b);
+        PushMenu(0, b);
         SetCurrentMenu(&BcMenuAlt);
         InitNostalgia();
     }

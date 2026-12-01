@@ -30,7 +30,7 @@
         u32 *ot_ = CurrentOrderingTable + (n); \
         u32 *tag_ = (u32 *)(p); \
         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
-        *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF); \
+        *ot_ = (*ot_ & 0xFF000000) | OtAddress(p); \
     } while (0)
 
 /* PsyQ TILE: flat rectangle. */

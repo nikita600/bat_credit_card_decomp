@@ -25,7 +25,6 @@ void Plat_OverlayLoaded(OverlayDesc *d)
         }
         d->init = RememberFrontEndHeapMark;
         d->exit = ReleaseFrontEndHeap;
-        Data_BindResident(DATA_OVL1);
         break;
     case 1:
         if (!Data_ImportModule(DATA_OVL2, image, d->request->size)) {
@@ -34,7 +33,6 @@ void Plat_OverlayLoaded(OverlayDesc *d)
         }
         d->init = SaveFrameState;
         d->exit = EndFrameAndRestore;
-        Data_BindResident(DATA_OVL2);
         break;
     default:
         d->init = EmptyOverlay3Handler;

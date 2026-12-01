@@ -253,9 +253,9 @@ void SteerHomingProjectile(FxObj *p, Fsm *s)
  * (field 0x64 of the current scene object block). */
 void AddPlayerStatusEffect(s16 x)
 {
-    u8 *rec = (u8 *)(uptr)(u32)FLD32((u8 *)CurrentScene[0]->obj, 0x64);
+    ActorDef *rec = ((Actor *)CurrentScene[0]->obj)->def;
 
-    AddStatusEffect(1, x, (u32 *)(rec + 0x28), rec + 0x38);
+    AddStatusEffect(1, x, &rec->flagsA, rec->cnt38);
 }
 
 // 0x800BA50C
@@ -484,7 +484,7 @@ move:
     }
     id = s4->id;
     if (id != 0) {
-        StartModelEffectThunk((u32)(uptr)s1, (u8 *)s2, id, 0);
+        StartModelEffectThunk(s1, (u8 *)s2, id, 0);
         goto draw;
     }
 draw:
@@ -702,7 +702,7 @@ u32 SeekingProjectileState(Fsm *f)
         goto run;
     }
     if (st == 0x1F) {
-        if (FocusActor == (u32)(uptr)s2) {
+        if (FocusActor == s2) {
             FocusActor = 0;
         }
         if (s2->particles == 0) {
@@ -774,7 +774,7 @@ run:
     s1->rotY = ratan2(s1->velX, s1->velZ) & 0xFFF;
     s1->rotX = 0;
     s1->rotZ = 0;
-    StartModelEffectThunk((u32)(uptr)s2, (u8 *)s1, s4->id, 0);
+    StartModelEffectThunk(s2, (u8 *)s1, s4->id, 0);
 draw:
     DrawActorParticles((Actor *)s1, NULL, s5, (u8 *)s2);
     return 0;
@@ -967,7 +967,7 @@ run:
         }
         f->state = 0x1F;
     } else {
-        ((u8 *)(*(struct Particle **)s2))[0x28] = 4;
+        (*(struct Particle **)s2)->b28 = 4;
     }
 draw:
     DrawActorParticles((Actor *)s3, NULL, s2, (u8 *)s1);
@@ -1189,7 +1189,7 @@ repeat:
     if ((s16)(n % 20) == 0) {
         t0 = 0x10001001;
         if (s1->id == 0x6E) {
-            if (FLD32((u8 *)(uptr)(u32)FLD32((u8 *)CurrentScene[0]->obj, 0x64), 0x30) & 1) {
+            if (((Actor *)CurrentScene[0]->obj)->def->activeMask & 1) {
                 t0 = 0x10001101;
             }
         }
@@ -1346,7 +1346,7 @@ run:
         f->state = 0x1F;
     }
 tail:
-    StartModelEffectThunk((u32)(uptr)s1, (u8 *)s0, s3->id, 0);
+    StartModelEffectThunk(s1, (u8 *)s0, s3->id, 0);
     UpdateParticleChain(s4, (u32 (*)(Particle *))ParticleRandomSpeck);
     DrawParticleChain((Actor *)s0, GetTextureOffset(6), s4);
     return 0;
@@ -1463,7 +1463,7 @@ generic:
     CreateEffectEmitter(s2, s5->effect);
     f->state = 0x1F;
 spawn:
-    StartModelEffectThunk((u32)(uptr)s1, (u8 *)s2, s5->id, 0);
+    StartModelEffectThunk(s1, (u8 *)s2, s5->id, 0);
 draw:
     DrawActorParticles((Actor *)s2, NULL, s6, (u8 *)s1);
     return 0;
@@ -1743,7 +1743,7 @@ count:
     f->callback = s3->nextState;
 spawn:
     if (s3->id != 0) {
-        StartModelEffectThunk((u32)(uptr)s1, (u8 *)s0, s3->id, 0);
+        StartModelEffectThunk(s1, (u8 *)s0, s3->id, 0);
     }
     DrawActorParticles((Actor *)s0, NULL, s4, (u8 *)s1);
     return 0;
@@ -1859,7 +1859,7 @@ count:
     f->state = 3;
     f->callback = s3->nextState;
 spawn:
-    StartModelEffectThunk((u32)(uptr)s1, (u8 *)s0, s3->id, 0);
+    StartModelEffectThunk(s1, (u8 *)s0, s3->id, 0);
     DrawActorParticles((Actor *)s0, NULL, s4, (u8 *)s1);
     return 0;
 }
@@ -2052,10 +2052,10 @@ draw:
  * (target +0x60) or along the owner's view (rotated by the camera in mode 0x4B), towards the player (flags 8 / 0x100 / 0x200) or
  * along the owner's yaw with the record velocity. A velocity of 1000 or more in x / z frees the slot again and returns NULL. Returns
  * the new slot, or NULL. */
-FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
+FileSlot *SpawnProjectile(Vehicle *owner_, Actor *tgt_, s32 *pos, int kind_)
 {
     Vehicle *owner = owner_;
-    Actor *tgt_slot = (Actor *)(uptr)(u32)(u32)tgt_;
+    Actor *tgt_slot = tgt_;
     u32 kind = kind_;
     ProjKind *rec;
     Fsm *slot;
@@ -2110,7 +2110,7 @@ FileSlot *SpawnProjectile(Vehicle *owner_, int tgt_, s32 *pos, int kind_)
             vel[1] = m < 9 ? (u32)(m * vel[1]) >> 3 : vel[1];
             vel[2] = m < 9 ? (u32)(m * vel[2]) >> 3 : vel[2];
         }
-        if (tgt_slot->target != 0 && !(((u32)(uptr)rec->fn) & 0x18)) {
+        if (tgt_slot->target != 0 && !(rec->fnBits & 0x18)) {
             tobj = (Actor *)((Fsm *)tgt_slot->target)->obj;
             d.x = tobj->x - (u32)owner->x;
             d.y = tobj->y - (u32)owner->y;

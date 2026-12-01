@@ -612,7 +612,7 @@ int SmokeEmitterState(Fsm *f)
             if (o->snd == 0) {
                 if (dist < 0x2600) {
                     PlayEffectSoundAt(&o->x, e->sound);
-                    o->snd = (u32)(uptr)o;
+                    o->snd = 1;
                 }
             } else if (dist > 0x2800) {
                 StopSourceSoundInSlot(&o->x, e->soundId, NULL);

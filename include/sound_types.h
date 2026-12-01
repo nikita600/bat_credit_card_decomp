@@ -108,6 +108,7 @@ typedef struct SoundObj {        /* what StartObjectLoopSound / UpdateObjectLoop
     s16 slot;                    /* 0x46: SoundChan index of its looping sound, -1 = none */
     OBJ_WIDE(1);
     u8 unk48[0xCE];
+    OBJ_WIDE(2);
     OBJ_WIDE(11);
     u16 flags;                   /* 0x116: bit 6 = special sound set */
     u8 unk118[0x0C];

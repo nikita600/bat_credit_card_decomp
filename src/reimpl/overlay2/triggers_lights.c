@@ -11,7 +11,7 @@
  * byte 7 of a3 and a4; the default DefaultTriggerEntry) and, for the entry whose flags match the mask (bits & 0x2AA for the first,
  * & 0x555 for the second; the 0x7000 group must agree) and whose level byte passes, counts its repeat byte down and starts
  * the script of the entry (StartPieceScript). Returns 1 when any entry fired, else 0. */
-u32 FireTriggerPair(u32 unused, u32 mask, u32 lvl, const TileRec *a3, const TileRec *a4, MapObj *piece)
+u32 FireTriggerPair(const void *unused, u32 mask, u32 lvl, const TileRec *a3, const TileRec *a4, MapObj *piece)
 {
     MapTrigger *s0;
     MapTrigger *t0;

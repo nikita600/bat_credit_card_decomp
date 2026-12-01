@@ -713,7 +713,7 @@ int PickupLogicState(Fsm *s)
         break;
     }
     if (drawn != 0) {
-        StartModelEffectThunk((u32)(uptr)o, (u8 *)o, rec->model, 0);
+        StartModelEffectThunk(o, (u8 *)o, rec->model, 0);
     }
     return 0;
 }
@@ -1257,7 +1257,7 @@ void ApplyHitRecord(MoveOut *rec, Fsm *vs, u8 *vo_, const ProjKind *att)
             }
             if (att->flags & 0x20) {
                 if (vo->map != 0) {
-                    FireTriggerPair((u32)(uptr)vs, 0x100, 0, NULL, (u8 *)rec->tile, (u8 *)vo->map);
+                    FireTriggerPair(vs, 0x100, 0, NULL, (u8 *)rec->tile, (u8 *)vo->map);
                 }
             }
         }

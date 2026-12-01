@@ -19,17 +19,6 @@ typedef struct DataImportRef {
     u32 expected;
 } DataImportRef;
 
-typedef struct DataBinding {
-    void *slot;
-    u32 expected;
-    const void *target;
-} DataBinding;
-
-typedef struct DataBindingTable {
-    const DataBinding *entries;
-    int count;
-} DataBindingTable;
-
 /* Validates every field and reference before copying any objects into host storage. */
 int Data_Import(const u8 *image, u32 length, const DataImportField *fields, int fieldCount,
                 const DataImportRef *refs, int refCount);
@@ -43,7 +32,5 @@ int Data_ImportOvl6(const u8 *image, u32 length);
 void Data_Init(void);
 /* Imports the registered objects from the module's file contents without its header. */
 int Data_ImportModule(int mod, const u8 *image, u32 length);
-/* Binds references shared with the active OVERLAY1 or OVERLAY2. */
-void Data_BindResident(int mod);
 
 #endif

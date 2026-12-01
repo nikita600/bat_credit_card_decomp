@@ -4,7 +4,7 @@
 
 #include "ovl2.h"
 
-void SetBossObject(int a);
+void SetBossObject(void *a);
 u8 *GetBossObject(void);
 void CountPlayerPush(EnemyObj *e);
 void MarkEnemyInRound2(void *arg0, EnemyObj *o);

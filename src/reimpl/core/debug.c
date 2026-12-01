@@ -196,10 +196,10 @@ void AddDebugMessageByKind(const char *fmt, int kind, const char *a, int b, int 
 
 // 0x8004D40C
 /* Passes `arg` to the output hook (command 0x18) when hook output is on. */
-void SendHookCommand(u32 arg)
+void SendHookCommand(void *arg)
 {
     if (DebugConsoleFlags & 2) {
-        ConsoleOutputHook(8, 0x18, (void *)(uptr)(u32)arg);
+        ConsoleOutputHook(8, 0x18, arg);
     }
 }
 

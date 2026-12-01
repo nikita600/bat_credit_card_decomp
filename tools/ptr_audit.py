@@ -3,9 +3,9 @@
 
     python tools/ptr_audit.py [--files] [--remaining]
 
-Checks the same handle configuration as the x64 PC build and writes pointer-width
+Compiles the game code for x64 and writes pointer-width
 diagnostics to build/ptr_audit.txt. --remaining also lists sources that still use
-handles, explicit casts through uptr, or raw field access macros.
+explicit casts through uptr or raw field access macros.
 """
 import argparse, collections, glob, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -19,8 +19,6 @@ COMPAT_FLAGS = ['-Wno-error=' + warning for warning in (
     'implicit-function-declaration', 'incompatible-pointer-types', 'int-conversion', 'implicit-int', 'return-mismatch',
 )]
 TRACKED = (
-    ('handle declarations', re.compile(r'\bP32F?\s*\(')),
-    ('handle operations', re.compile(r'\bP32_(?:GET|SET|IS_NULL|POSTINC|POSTDEC|PREINC|PREDEC|ADD|RAW|SET_U32)\s*\(')),
     ('uptr casts', re.compile(r'\(\s*uptr\s*\)')),
     ('raw field access', re.compile(r'\bFLD(?:8|16|32|P)\s*\(')),
 )
@@ -28,7 +26,7 @@ TRACKED = (
 
 def run(f):
     p = subprocess.run([GCC, '-fsyntax-only', '-Wpointer-to-int-cast', '-Wint-to-pointer-cast', '-std=gnu99',
-                        '-DPLATFORM_PC', '-DPTR32_HANDLES', '-Iinclude', *COMPAT_FLAGS, f],
+                        '-DPLATFORM_PC', '-Iinclude', *COMPAT_FLAGS, f],
                        capture_output=True, text=True, env=ENV)
     return f, [l for l in p.stderr.splitlines() if 'different size' in l], p.stderr if p.returncode else ''
 
@@ -38,7 +36,7 @@ def report_remaining(show_files):
     totals = [0] * len(TRACKED)
     files = []
     for path in paths:
-        if path.name in ('types.h', 'p32_types.h'):
+        if path.name == 'types.h':
             continue
         code = re.sub(r'/\*.*?\*/|//[^\n]*', '', path.read_text(encoding='utf-8'), flags=re.S)
         counts = [len(pattern.findall(code)) for _, pattern in TRACKED]
@@ -48,7 +46,7 @@ def report_remaining(show_files):
     for (label, _), count in zip(TRACKED, totals):
         print(f'{label}: {count}')
     if show_files:
-        print('  decls    ops  casts fields  source')
+        print('  casts fields  source')
         for path, counts in files:
             print(' '.join(f'{count:6d}' for count in counts), path.as_posix())
 

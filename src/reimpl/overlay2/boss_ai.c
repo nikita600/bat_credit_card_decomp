@@ -17,9 +17,9 @@
 
 // 0x800C75C4
 /* Sets the global object pointer BossObject. */
-void SetBossObject(int a)
+void SetBossObject(void *a)
 {
-    BossObject = (u8 *)(uptr)(u32)a;
+    BossObject = a;
 }
 
 // 0x800C75D4
@@ -199,7 +199,7 @@ after_kind:
             a0->eventDelay = 0xA;
         }
     }
-    RunActorCommandQueue((int)(uptr)f, s1, (Actor *)s3);
+    RunActorCommandQueue(f, s1, (Actor *)s3);
     if ((s1->stateFlags & 0x20000) && (s4 & 0xFFFF) != 1 && s1->action != 0x21) {
         s1->action = 0x21;
         s1->curAnim = 0xE5;
@@ -262,7 +262,7 @@ dispatch:
                 f->state = 0x20;
                 goto post_state;
             }
-            if ((u16)IsNotInEncounterTable((u32)(uptr)f) == 1) {
+            if ((u16)IsNotInEncounterTable(f) == 1) {
                 newst = 0x28;
                 goto set_state;
             }
@@ -419,7 +419,7 @@ next:
         const TileRec *old30 = s3->tile;
 
         MoveEnemyActor(f, (Actor *)s3, s1, &s1->move);
-        FireTriggerPair((u32)(uptr)f, 0xC, 0xC, old30, (const TileRec *)s3->tile, (MapObj *)s3->map);
+        FireTriggerPair(f, 0xC, 0xC, old30, (const TileRec *)s3->tile, (MapObj *)s3->map);
     }
     LookupActorCell(f, (Actor *)s3, EnemyTask1Name);
     RegisterActorInCell2((Actor *)s3, 0xA);
@@ -560,5 +560,5 @@ void RemoveEnemySlot(Fsm *s)
     if ((FileSlot *)pl->target == s) {
         (pl->target = 0);
     }
-    ResetNearClipIfMatches((int)(uptr)s);
+    ResetNearClipIfMatches(s);
 }

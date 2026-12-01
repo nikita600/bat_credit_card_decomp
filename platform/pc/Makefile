@@ -17,7 +17,6 @@ SRCS    := $(shell find src -name '*.c') $(sort $(shell find $(PC_SRC) -name '*.
 LAYOUT_LD := $(wildcard src/data/objects_*.ld) $(wildcard src/state/*.ld)
 ifeq ($(ARCH),x64)
 OUT := build/pc64
-CFLAGS += -DPTR32_HANDLES
 LDFLAGS += -Wl,--disable-high-entropy-va
 # The checked-in linker fragments use the 32-bit MinGW C symbol prefix.
 LAYOUT_LD := $(addprefix $(OUT)/,$(LAYOUT_LD))

@@ -10,7 +10,7 @@
         u32 *ot_ = CurrentOrderingTable + (n); \
         u32 *tag_ = (u32 *)(p); \
         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
-        *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF); \
+        *ot_ = (*ot_ & 0xFF000000) | OtAddress(p); \
     } while (0)
 
 /* One entry of the controller button table (54 bytes): which command icons are lit and where the text / area boxes of the page lie. */

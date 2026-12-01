@@ -555,13 +555,13 @@ void DrawBlueGradientFrame(void)
     ot = CurrentOrderingTable + 0x200;
     tag = (u32 *)p;
     *tag = (*tag & 0xFF000000) | (*ot & 0xFFFFFF);
-    *ot = (*ot & 0xFF000000) | ((u32)(uptr)p & 0xFFFFFF);
+    *ot = (*ot & 0xFF000000) | OtAddress(p);
 }
 
 // 0x8004B604
-void SetScreenFxCallback(u32 a)
+void SetScreenFxCallback(void (*a)(void))
 {
-    IdleHook = (void (*)(void))(uptr)(u32)a;
+    IdleHook = a;
 }
 
 // 0x8004B610

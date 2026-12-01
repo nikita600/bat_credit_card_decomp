@@ -54,7 +54,7 @@ void InitEnemyObject(void *arg0, EnemyObj *o, Actor *p)
     if (rec->model == 0x2D) {
         o->stateFlags = o->stateFlags | 0x4000000;
     }
-    o->maxHp = FLD16((u8 *)o->data, 0x18);
+    o->maxHp = o->data->hp;
     if (rec->flags & 0x40) {
         o->fxOffZ = 0x800;
         o->fxOffX = 0;
@@ -198,7 +198,7 @@ u32 EnemyHitState(Fsm *f, Actor *m, EnemyObj *o, EnemyRec *rec, u32 kind_)
     o->knockX = 0;
     o->knockY = 0;
     o->knockZ = 0;
-    SetNearClipDistance((u32)(uptr)f);
+    SetNearClipDistance(f);
     SetHudRightPicture(FLD32((u8 *)EnemyHudPictureTable, rec->b08 * 12));
     if (o->curAnim == 0xEE) {
         kind = 0;
@@ -341,10 +341,10 @@ u32 IsEnemyModelNotReady(void *unused, EnemyObj *m, EnemyRec *rec)
 u32 ReleaseEnemyBlock(Fsm *slot, EnemyObj *r)
 {
     if (slot->state == 0x19) {
-        if (((u32)(uptr)r->block) != 0) {
+        if (r->block != NULL) {
             u8 *blk = (u8 *)r->block;
 
-            r->block = (void *)(uptr)(0);
+            r->block = NULL;
             ResetAndActivateActor((MocapObj *)blk);
         }
         return 1;
@@ -358,10 +358,10 @@ u32 ReleaseEnemyBlock(Fsm *slot, EnemyObj *r)
 u32 CreateEnemyBlock(Fsm *slot, EnemyObj *r, EnemyRec *rec)
 {
     if (slot->state == 0x1A) {
-        if (((u32)(uptr)r->block) == 0) {
-            r->block = (void *)(uptr)((u32)(uptr)ReleaseFirstActiveActor());
+        if (r->block == NULL) {
+            r->block = ReleaseFirstActiveActor();
             ((MocapObj *)r->block)->scaleIdx = MapCommandCodeToValue(rec->model);
-            if (((u32)(uptr)r->block) == 0) {
+            if (r->block == NULL) {
                 return 0;
             }
         }

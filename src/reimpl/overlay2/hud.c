@@ -31,14 +31,14 @@ u16 IsActorIdListed(Actor *a)
 
 // 0x8009B694
 /* Stores the value in NearClipDistance (near clip distance?). */
-void SetNearClipDistance(u32 v)
+void SetNearClipDistance(FileSlot *v)
 {
     NearClipDistance = v;
 }
 
 // 0x8009B6A4
 /* When the value equals NearClipDistance, clears NearClipDistance and sets HudRightPicture to -1. */
-void ResetNearClipIfMatches(int v)
+void ResetNearClipIfMatches(const FileSlot *v)
 {
     if (v == NearClipDistance) {
         NearClipDistance = 0;
@@ -256,7 +256,7 @@ void StartMinimapScroll(MapScrollCb cb)
 /* Draws the rotating minimap disc and its cursor arrow when bit 2 of the actor's flags is set: the disc texture is
  * placed with the screen offset moved by the map scroll (MinimapCenterX / MinimapCenterZ) rotated by the angle at p + 0x12,
  * the arrow is drawn twice (coloured, then grey) and its primitive gets bit 1 of byte 7 set. */
-void DrawMinimapDisc(Actor *a, int b, Actor *p)
+void DrawMinimapDisc(Actor *a, const void *b, Actor *p)
 {
     if (a->stateFlags & 4) {
         int same;
@@ -1047,7 +1047,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
         }
     }
     if (NearClipDistance != 0) {
-        EnemyObj *obj = (EnemyObj *)((FileSlot *)(uptr)(u32)(u32)NearClipDistance)->obj;
+        EnemyObj *obj = (EnemyObj *)NearClipDistance->obj;
         int a1;
 
         a1 = (obj->data->hp << 8) / (s16)obj->maxHp;
@@ -1091,7 +1091,7 @@ void DrawActorHud(Actor *a, FileSlot *slot, Actor *c)
             QueueTexturedQuadAt(&o[6], x1, y1, tile, HudTileColour, 0x6800);
             QueueTexturedQuadAt(&o[8], x0, y1, tile, HudTileColour, 0x2800);
         }
-        DrawMinimapDisc(a, (int)(uptr)slot, c);
+        DrawMinimapDisc(a, slot, c);
     }
     if (GameFlags & 1) {
         tex6 = (TexRect *)GetTextureOffset(6);

@@ -463,7 +463,7 @@ u16 DrawFormattedText(int font, int x, int y, Rect *out, const char *fmt, ...)
                 FormatNumber((char *)tmp, value, flags & 0xFFFF);
                 break;
             case 's':
-                p = (const u8 *)(uptr)(u32)__builtin_va_arg(ap, int);
+                p = __builtin_va_arg(ap, const u8 *);
                 break;
             case 'c':
                 tmp[0] = __builtin_va_arg(ap, int);

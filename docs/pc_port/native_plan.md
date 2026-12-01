@@ -47,80 +47,16 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       The import reads OVERLAY5's flat-quad colour from the file. The old layout treated the colour as zero-initialized because its estimated size extended beyond the file.
       Verified on Windows x86/x64 with the 3,000-frame gameplay replay and the 2,200-frame replay with movies. A separate check loads and reloads
       OVERLAY4/5/6 through `LoadEntryToBuffer`, including the OVERLAY5 callback into OVERLAY2.
-- [ ] N3 **Real pointers**. Replace `P32` / `uptr` / `(u32)` pointer casts with real pointers. Give structs native layouts and replace raw offsets with named fields.
-      Standalone state, slot queue arguments, CD read destinations, message slot records, and the imported string tables of OVERLAY4 and OVERLAY6 now use native
-      pointers. On Windows x86 and x64, all 3,000 gameplay frames and all 2,200 frames of the replay with movies match the reference. The import and reload checks
-      pass for OVERLAY4 and OVERLAY6. On x64 they also verify CD reads and pointer resets using an address above 4 GiB.
-      `python tools/ptr_audit.py --remaining --files` reports remaining uses by source file. `python tools/p32_convert.py --check` checks the x64 game and generated data.
-      Slot lists now store their head, tail, and cursor as native pointers. The map loader and renderer share one `MapObj` type, including its embedded list.
-      The x64 lists allocated from the game heap are aligned for native pointers. Map events retain their original byte indices.
-      Both replays match on Windows x86 and x64 after this change. Separate checks cover cursor updates on removal, pooled slot reuse,
-      map byte events, and the creation and cleanup of Nostalgia's lists.
-      `FileSlot` now uses native links, a native callback, and a native object or request pointer. The map loader, scene state, screen effects,
-      and Nostalgia use this shared record. Both replays match on Windows x86 and x64. Separate checks cover callback changes, pooled reuse,
-      and scene position storage. The x64 check also walks slots and reads a payload pointer above 4 GiB.
-      Slot pools and suspended actor callbacks now use native pointers. The import generator validates the original reference words before filling
-      native tables for IFF handlers, actor reactions, record states, scripts, subdivision, and sound control. IFF handlers receive a pointer to
-      their context. Both replays match on Windows x86 and x64. Separate checks cover pool reuse, reaction restoration, IFF dispatch,
-      both Batcomputer picture handlers, and rejection and reload of the imported tables. The x64 check passes an IFF context above 4 GiB.
-      The model index, model entries, mocap state, and animation, skeleton and skin tables use native pointers. Map loads allocate the model pool
-      after the file buffer, and vehicles read dimensions from the shared model type. Gameplay and front-end render requests, running effects
-      and cape vertex lookups carry native pointers. Both replays match on Windows x86 and x64. Separate checks cover map pool allocation and
-      release, model and mocap registration, and gameplay and front-end render requests. The x64 check uses payloads above 4 GiB.
-      File and map load requests use native buffers and callbacks. Map slots are pooled by request size. Script state uses native pointers, including
-      the script's owning map piece. The importer validates the original render dispatch references and loads the flags and callbacks into
-      the native command table. Both replays match on Windows x86 and x64. Separate checks cover file callbacks, map queue lookup and cancellation,
-      geometry chunk dispatch, script execution, and renderer dispatch and reload. The x64 check uses file, script and render data above 4 GiB.
-      Map objects, loaded units, texture contexts and the camera's ray cells use native fields. Pathfinding reads the node table from `MapObj`,
-      and animation startup uses its named count. The main importer loads the ray cell coordinates separately from their runtime state.
-      Sound channels, CD streams, song tracks, the current music state and its envelope callbacks use native pointers. Display buffers,
-      ordering table descriptors, primitive cursors and movie decoder buffers also use native pointers. Movie paths are passed to playback,
-      and the post-level movies use their records from OVERLAY2.
-      Windows x86 and x64 match all 3,000 gameplay frames and all 2,200 frames with movies. Separate checks cover map geometry and animation
-      counts, imported callbacks, track state, ordering table allocation, and movie descriptors. The x64 check exercises map and music data above 4 GiB.
-      Asset names, CD buffers and resident overlay descriptors use native pointers. The importer validates asset references and builds
-      the live descriptor table. Callers address the asset table by record index. After importing OVERLAY4/5/6, the game invokes the linked
-      C entry points directly. Nostalgia's lists and Batcomputer's picture tables, work buffer and picture cache use native pointers.
-      Both replays match on Windows x86 and x64. Separate checks cover asset import and rejection, overlay reload, the original entry words
-      in the read buffer, Nostalgia list lifetime, save buffer lifetime and Batcomputer picture registration. The x64 check uses an overlay
-      read buffer and picture data above 4 GiB.
-      Shared message tables, Batcomputer text, font windows and front-end cursors use native pointers. Named translations refer to indexes in
-      the shared text table. The importer builds native screen lists, credit lines and debug menu entries with typed callbacks.
-      Windows x86 and x64 match all 3,000 gameplay frames and all 2,200 frames with movies. Separate checks compare the imported screen lists
-      with the disc data and exercise message loading, text measurement, debug menu drawing, and rejection and reload of the debug menu table.
-      The x64 check loads and draws data above 4 GiB.
-      Controller ports use named button, stick and mask fields. Controller sequences, actor kind definitions, combo moves, animation tracks and
-      script cursors use native pointers. Combo handlers receive actor and slot pointers, and the importer restores the native tables on overlay reload.
-      Windows x86 and x64 match all 3,000 gameplay frames and all 2,200 frames with movies. Separate checks cover the imported tables, actor kind
-      save and load, rejection and reload of the overlay data, button sequences and combo dispatch. The x64 check runs scripts and callbacks above 4 GiB.
-      Actor and vehicle objects, particles and in-game menus still contain four-byte pointer fields or raw offsets.
-      The pointer audit reports 94 handle declarations, 778 handle operations, 242 pointer-width casts and 18 raw field accesses.
-      2026-12-01: the `P32` handles are gone: every former handle is an ordinary pointer (the x86 disassembly of all objects was identical
-      after this mechanical step). The gadget, pause, cursor and Batcomputer menus use the core `Menu` / `MenuItem` / `MenuInput` types and are
-      imported as native tables; level names, palette gradients and gauge lines too. Heap block headers and slot sizes follow the pointer width
-      (`SLOT_BYTES`). Both replays are identical on x86. x64 builds and runs the front end up to the level load, then crashes in
-      `RegisterActorInCell`: the object views (`Actor`, `FxObj`, `MapActor`, `EnemyObj`, `Vehicle`, `CameraBlock`, emitter objects ...) still
-      declare `map` / `tile` and later pointers as `u32` or padding. Next: one shared object header for these views (checked with
-      `_Static_assert` on the offsets), then the pointer words left in untyped tables (see `src/data/bind_*.c`: function tables, particle and
-      projectile records, mission table), the records inside map files, and removal of `PTR32_HANDLES` / `P32` from `types.h`, the Makefile,
-      `ptr32.c` and the tools.
-      Object views (2026-12-01): every structure laid over a slot data block follows one rule, so that the fields they share stay together:
-      each four byte slot where some view holds a pointer is pointer wide in all of them (`OBJ_WIDE`, include/game.h). `tools/obj_layout.py`
-      adds the padding and checks every member of the 22 views on both widths; run it after changing a view. The pointer fields of the views
-      are real pointers, `ApplyHitRecord` takes a `MoveOut *`. x86 replays are identical. x64 now stops in `LoadEnemyData`: `EnemyRec`,
-      `PickupEnt`, `PlatEnt`, `FsmParams` and `AnimRec` are records inside map files (fixed file stride) with a run time pointer field.
-      Next: move those pointers out of the file records.
-      Map file records (2026-12-01): `EnemyRec`, `PickupEnt`, `FsmParams`, `PlatEnt` and `AnimRec` keep their file layout (`_Static_assert`
-      on the size); the run time slot pointer of a record is in `MapObj.recordSlots`, read through `*_SLOT(rec)` (`MapRecordSlot`, core/map.c).
-      Both replays (3,000 gameplay frames and 2,200 frames with movies) are identical on x86 AND x64. The replays do not cover everything:
-      x64 still relies on addresses below 4 GB where a pointer is held in a 32 bit word. Left: pointer words in untyped tables
-      (`src/data/bind_*.c`), the `uptr` casts (`tools/ptr_audit.py --remaining`), removal of `PTR32_HANDLES` / `P32`.
-      Untyped tables (2026-12-01): no data bindings are left; every table that held four byte pointers is a typed native table
-      (`ProjectileKinds[37]`, enemy / pickup state functions, smoke descriptors, level names, debug titles ...). Words that no code reads are
-      listed in `UNUSED_WORDS` (tools/codegen/gen_objects.py). Several arrays had estimated lengths that were too short or windows under
-      separate names (`ShotDamageRecords`, `EnemyDistanceTable`, `ProjectileSpawnFlags` were fields of `ProjectileKinds`). The debug console
-      takes string pointers. Both replays are identical on x86 and x64. Left: 105 `uptr` casts and 17 raw field accesses
-      (`tools/ptr_audit.py --remaining`), removal of `P32` / `PTR32_HANDLES` and of the now empty binding machinery.
+- [x] N3 **Real pointers** (2026-12-01). Pointers are ordinary C pointers: no `P32`, no casts through `uptr`, no run time data bindings.
+      Both replays (3,000 gameplay frames, 2,200 frames with movies) are identical on Windows x86 and x64. Rules that keep it so:
+      - **Object views**: structures laid over a slot data block widen the same four byte slots (`OBJ_WIDE`); run `tools/obj_layout.py`
+        after changing one.
+      - **Map file records** keep their file layout; their run time slot pointers are in `MapObj.recordSlots` (`*_SLOT(rec)`).
+      - **Imported tables** that hold pointers are typed (`tools/codegen/gen_objects.py`); the generator stops on a pointer word that no
+        typed table covers, unless it is listed in `UNUSED_WORDS` because no code reads it.
+      - `python tools/ptr_audit.py --remaining` must report no pointer width warnings and no `uptr` casts.
+      Left for later steps: `OtAddress` (include/types.h) puts 24 address bits into ordering table tags, so the image and the arena still
+      load at low addresses (N4 / N5). The replays do not cover the whole game.
 - [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
       (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.

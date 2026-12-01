@@ -114,7 +114,7 @@ void DrawModelAsPicture(int id, int x, int y, int depth)
             index = (u16)depth * 32 - c[0][2] / 8;
             ot = SavedOrderingTable + (index < 0 ? 0 : index);
             *(u32 *)p = (*(u32 *)p & 0xFF000000) | (*ot & 0xFFFFFF);
-            *ot = (*ot & 0xFF000000) | ((u32)(uptr)p & 0xFFFFFF);
+            *ot = (*ot & 0xFF000000) | OtAddress(p);
         }
         rec++;
         if (last) {
@@ -206,9 +206,9 @@ void ApplyCursorEntry(int unused, Menu *c)
 
 // 0x800C0844
 /* Opens the cursor menu: pushes the menu, sets CursorMenu up and, when the cursor was never placed (x == 0), places it. */
-void OpenCursorMenu(int a, u32 b)
+void OpenCursorMenu(void *a, Menu *b)
 {
-    PushMenu(a, b);
+    PushMenu(0, b);
     SetCurrentMenu(&CursorMenu);
     if (CursorMenu.defX == 0) {
         PlaceCursorOnScene(0, &CursorMenu);
@@ -451,7 +451,7 @@ u16 IsKnownGraph(const void *g)
 {
     u8 i;
 
-    if (g == FLDP((u8 *)CurrentScene[0]->obj, 0x2C)) {
+    if (g == ((Actor *)CurrentScene[0]->obj)->map) {
         return 1;
     }
     for (i = 0; i < GraphCount; i++) {
@@ -707,7 +707,7 @@ void FindNearestEncounterObject(Actor *a)
                     EnemyObj *obj = (EnemyObj *)OBJ_OF(s);
 
                     if (GetDistance3DExact((const Vec3 *)a, obj, 0) < 0x1400) {
-                        obj->stateWord = (u32)(uptr)a;
+                        obj->stateWord = a;
                     }
                 }
             }
@@ -722,7 +722,7 @@ void FindNearestEncounterObject(Actor *a)
 
 // 0x800C18D8
 /* Appends v to the table EncounterTable (at most 10 entries, count in EncounterCount). */
-void AppendEncounterEntry(u32 v)
+void AppendEncounterEntry(const void *v)
 {
     u8 n = EncounterCount;
 

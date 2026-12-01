@@ -35,6 +35,9 @@ u8 GetStartVariant(void);                                  /* overlay function, 
 
 u8 *BlendGlobalLights(const u8 *src, u32 n);                 /* overlay function, TODO: name */
 
+void *ModelFileA[1];     /* [0]: the two model files of the level, NULL = not loaded */
+void *ModelFileB[1];
+
 // 0x8003A734
 /* Registers (or updates) model `num`: scales the vertex data down by 4 when the small-model flag is set,
  * finds or makes the entry, fills it from the header and links it into the model list. */
@@ -278,8 +281,8 @@ void *LoadModelsSubFile(int file, const u8 *sub)
 void LoadMcdModels(u32 mode)
 {
     LevelModelGeneration[0] = (u16)NextModelGeneration();
-    ModelFileA[0] = (u32)(uptr)LoadModelsSubFile(TextureFileId[0], ModelSelectorA);
-    ModelFileB[0] = (u32)(uptr)LoadModelsSubFile(TextureFileId[0], ModelSelectorB);
+    ModelFileA[0] = LoadModelsSubFile(TextureFileId[0], ModelSelectorA);
+    ModelFileB[0] = LoadModelsSubFile(TextureFileId[0], ModelSelectorB);
     if ((u16)mode != 0 && (u16)(mode - 0x10) >= 2 && AreaVariant[0] == 1) {
         GlobalLightSettings[0] = 0x1E;
         GlobalLightSettings[1] = 0xA0;
@@ -303,11 +306,11 @@ void ReleaseSceneModels(u32 mode)
         return;
     }
     if (ModelFileA[0] != 0) {
-        FreeMemory((void *)(uptr)(u32)ModelFileA[0]);
+        FreeMemory(ModelFileA[0]);
         ModelFileA[0] = 0;
     }
     if (ModelFileB[0] != 0) {
-        FreeMemory((void *)(uptr)(u32)ModelFileB[0]);
+        FreeMemory(ModelFileB[0]);
         ModelFileB[0] = 0;
     }
     if ((u16)mode == 0xFE) {
@@ -399,7 +402,7 @@ void StartRotatingPartEffect(void *who, void *obj_, u32 kind, u32 unused, u32 ar
 }
 
 // 0x8003B598
-SpawnRec *StartModelEffectThunk(u32 unused, u8 *who, u32 kind, u32 arg)
+SpawnRec *StartModelEffectThunk(const void *unused, u8 *who, u32 kind, u32 arg)
 {
     return StartModelEffect(who, (u16)kind, (u16)arg);
 }

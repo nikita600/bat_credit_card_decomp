@@ -7,8 +7,6 @@
 
 #define FLD32(p, off) (*(u32 *)((u8 *)(p) + (off)))
 #define FLD16(p, off) (*(u16 *)((u8 *)(p) + (off)))
-#define FLD8(p, off) (*(u8 *)((u8 *)(p) + (off)))
-#define FLDP(p, off) (*(void **)((u8 *)(p) + (off)))
 #define DEF8(def, off) (*(u8 *)((u8 *)(def) + (off)))
 /* Pushes a word on the state stack of an Fsm. */
 #define PUSHW(f, v) (*(u32 *)&(f)->stack[(f)->sp++] = (u32)(v))
@@ -154,8 +152,8 @@ typedef struct EnemyObj {
     u8 pad82[2];
     s16 curAnim;          /* 0x84 */
     u16 f86;          /* 0x86 */
-    u32 stateWord;          /* 0x88 */
-    u32 lastStateWord;          /* 0x8C */
+    struct Actor *stateWord;          /* 0x88 */
+    struct Actor *lastStateWord;      /* 0x8C */
     union {
         u16 moveCode;
         MoveOut move;
@@ -218,6 +216,7 @@ typedef struct HitObj {
     u8 pad38[0x48 - 0x38];
     OBJ_WIDE(3);
     Vec3 pts[9];                 /* 0x48: nine points (stride 0x10); the last three (0xA8) are the hit points */
+    OBJ_WIDE(2);
     OBJ_WIDE(10);
     u8 padD8[0xF2 - 0xD8];
     OBJ_WIDE(1);
@@ -384,6 +383,7 @@ typedef struct CameraBlock {
     /* 0x86: current mode (0x40 at reset), 0x88: override (0 = none) */
     u16 mode;
     u16 override;
+    OBJ_WIDE(1);
 } CameraBlock;
 #pragma pack(pop)
 
@@ -592,7 +592,7 @@ typedef struct Particle {
     s16 velY;
     s16 velZ;
     u16 phase;                     /* 0x22 */
-    u32 next;                     /* 0x24 */
+    struct Particle *next;        /* 0x24 */
     /* 0x28 */
     u8 b28;
     u8 b29;
@@ -897,7 +897,7 @@ GVAR_FAR(u8, GraphMarkByte);
 GVAR_FAR(u8, GraphCount);
 GVAR_FAR(u8, EncounterCount);
 GVAR_FAR(MapObj *, GraphList, [7]);
-GVAR_FAR(u32, EncounterTable, []);
+GVAR_FAR(const void *, EncounterTable, []);
 GVAR_FAR(struct FileSlot *, EncounterSlot);
 GVAR_FAR(void *, EncounterPointer);
 GVAR_FAR(KindRec, MapObjectKindRecords, []);
@@ -990,7 +990,7 @@ GVAR_FAR(const s16, VehicleRecordTable, []);
 GVAR_FAR(u8, VehicleKindRecords, []);
 GVAR_FAR(u8, CellDirectionCodes, []);
 GVAR_FAR(char, CreateNewVehicleName, []);
-GVAR_FAR(u32, CurrentVehicleMode);
+GVAR_FAR(void *, CurrentVehicleMode);
 GVAR_FAR(u16, MapCellFlagsWords, []);        /* cell table words at 0x80010000, this is the upper halfword of word 0 */
 GVAR_FAR(u8, VehicleTargetTable, []);
 
@@ -1070,7 +1070,7 @@ GVAR_FAR(ScriptRec, BatgirlComboScript, [4]);
 GVAR_FAR(ScriptRec, RobinComboScript, [4]);
 GVAR_FAR(const u8, CheckExitWaterName, []);
 GVAR_FAR(const u8, CameraTargetParams, []);
-GVAR_FAR(u32, FocusActor);
+GVAR_FAR(const void *, FocusActor);
 GVAR_FAR(PadScript, PadPortInitTable, [30]);
 GVAR_FAR(PadScript, BatmanPadScripts, [13]);
 GVAR_FAR(PadScript, BatgirlPadScripts, [16]);
@@ -1106,7 +1106,7 @@ GVAR_FAR(u8, CreateEnemyFromChunkName, []);
 GVAR_FAR(u8, EnemyHitPending);
 GVAR_FAR(FlashRec, FlashRecords, []);
 GVAR_FAR(AnimStep, ActorIdTable, [3]);
-GVAR_FAR(s32, NearClipDistance);
+GVAR_FAR(struct FileSlot *, NearClipDistance);
 GVAR_FAR(s32, HudRightPicture);
 GVAR_FAR(s32, HudLeftPicture);
 GVAR_FAR(s16, HudBlendValue);
@@ -1269,7 +1269,7 @@ GVAR_FAR(s32, MoveStepY);
 GVAR_FAR(s32, MoveStepZ);
 GVAR_FAR(u16, ParticleAngleCounter);
 GVAR_FAR(u16, EffectCounter);
-GVAR_FAR(u32, FocusActor);
+GVAR_FAR(const void *, FocusActor);
 GVAR_FAR(u8, ParticleColourR);
 GVAR_FAR(u8, ParticleColourG);
 GVAR_FAR(u8, ParticleColourB);
@@ -1288,7 +1288,7 @@ GVAR_FAR(s16, BossValue);
 GVAR_FAR(u8 *, BossObject);
 GVAR_FAR(const u8, BossParticleColours, [4]);
 GVAR_FAR(u16, HitReactionTable, []);
-GVAR_FAR(u8, ParticlePool, []);
+GVAR_FAR(Particle, ParticlePool, [127]);
 GVAR_FAR(struct Particle *, ParticleFreeList);
 GVAR_FAR(u32, ParticleActiveCount);
 GVAR_FAR(u8, ViewMatrix, []);
@@ -1325,7 +1325,7 @@ void ReleaseSoundChannels(void *cmd);
 void EndLevelMap(u32 level);
 FileSlot *StartExtraMapLoad(void);
 void SelectActors(u16 which);
-void SetVehicleMode(int a);
+void SetVehicleMode(void *a);
 void FreeLevelSfxBank(void);
 void LoadFixedTextureSlots(u16 a);
 void ClearScreenFxCallback(void);
@@ -1433,7 +1433,7 @@ FileSlot *CreateEffectEmitter(void *a, int b);
 s16 GetAngleDifference(int a, int b);
 int catan(int v);
 u8 LookupDirectionByte(u32 index);
-FileSlot *SpawnProjectile(Vehicle *v, int a, s32 *pos, int type);
+FileSlot *SpawnProjectile(Vehicle *v, Actor *a, s32 *pos, int type);
 void AllocSfxSpuMemory(u32 size);
 MocapObj *ReleaseFirstActiveActor(void);
 void ResetActor(MocapObj *a);
@@ -1465,7 +1465,7 @@ void LowerComboStep(void);
 void SetObjectField14(MocapObj *a, const AnimStep *tab);
 void ChangeSpawnKindWithFade(int type);
 int GetDirectionAngleXZ2(const void *a, const void *b) PLAT_LABEL("GetDirectionAngleXZ");
-int GetVehicleModeOf(void *obj) PLAT_LABEL("GetVehicleMode");
+void *GetVehicleModeOf(void *obj) PLAT_LABEL("GetVehicleMode");
 u32 GetEnemyRecordValue(void *obj);
 void PlaySoundFromSource(void *obj, int a);
 int StartObjectScript(void *obj, void *p, u32 c);
@@ -1515,7 +1515,7 @@ int GetNChunkValue(const MocapObj *m);
 u32 GetDistance3D(const s32 *pos, const s32 *p, s32 *out);
 void PlayRandomSoundOfThree(u8 *p);
 void GetScrollDelta(void *obj, void *out);
-void RunActorCommandQueue(int unused, void *obj, Actor *pos);
+void RunActorCommandQueue(const void *unused, void *obj_, Actor *pos);
 
 /* ---- menus: input tables, items and menu records (imported into native objects) ---- */
 GVAR_FAR(MenuInput, GadgetListInputs, [32]);

@@ -305,7 +305,7 @@ int GetCellSlopeByX(const TileRec *rec, int a, int b)
 /* Ground interaction of an actor: looks at the cell under it and decides the slide (obj+0x20/0x24 halfwords: the
  * push along the cell's slope) and the result code (0: nothing, 5/10/15: edge kinds, -1: too deep below), which is
  * also flagged in the player's flags (bit 0x10000000). `flags` selects the player mode when its high byte is 1. */
-int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, int a3)
+int UpdateActorGroundInteraction(Actor *obj, int flags, int speed, FileSlot *a3)
 {
     s16 saved[3];
     s16 out[4];

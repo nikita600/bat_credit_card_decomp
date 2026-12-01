@@ -453,7 +453,7 @@ void ClearMessage(int id);
         u32 *ot_ = CurrentOrderingTable; \
         u32 *tag_ = (u32 *)(p); \
         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
-        *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF); \
+        *ot_ = (*ot_ & 0xFF000000) | OtAddress(p); \
     } while (0)
 
 /* Hooks the primitive into the ordering table entry `ot` (same as PsyQ addPrim). */
@@ -462,7 +462,7 @@ void ClearMessage(int id);
         u32 *ot_ = (u32 *)(ot); \
         u32 *tag_ = (u32 *)(p); \
         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
-        *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF); \
+        *ot_ = (*ot_ & 0xFF000000) | OtAddress(p); \
     } while (0)
 
 /* Copies the four corners' u/v + clut + tpage of a texture rectangle into a textured quad (the pad halfwords are 0). */
@@ -1348,6 +1348,7 @@ typedef struct ProjKind {
     u16 launchSound;                     /* 0x22: launch sound */
     u16 damageIndex;             /* 0x24: GetShotDamageIndex */
     u8 pad26[2];
+    u8 fnBits;                   /* low byte of the original address of fn: bits 3 and 4 turn homing off (SpawnProjectile) */
 } ProjKind;
 GVAR(ProjKind, ProjectileKinds, [37]);
 
@@ -1456,8 +1457,10 @@ typedef struct FxObj {
     u16 spin;          /* 0x50 */
     u8 pad52[6];
     OBJ_WIDE(1);
-    u32 flags;          /* 0x58 */
-    OBJ_WIDE(1);
+    union {
+        u32 flags;
+        struct Particle *chain;  /* particle list head of the weapon effects */
+    };   /* 0x58 */
     u8 cool0;           /* 0x5C */
     u8 cool1;           /* 0x5D */
     u8 cool2;           /* 0x5E */
@@ -1555,8 +1558,10 @@ typedef struct Actor {
     u8 b89;
     u8 hitTimer;           /* 0x8A */
     u8 b8B;                      /* 0x8B */
+    OBJ_WIDE(1);
     s16 energy;                     /* 0x8C */
     s16 fallVel;                     /* 0x8E: 0x7530 at reset */
+    OBJ_WIDE(1);
     s16 timer;                     /* 0x90 */
     s16 cooldown;                     /* 0x92 */
     s16 spareTimer;                     /* 0x94 */
@@ -1626,6 +1631,7 @@ typedef struct CapeObj {
     const u8 *tile;               /* 0x30 */
     struct Actor *parent;               /* 0x34 */
     CapeNode node[56];           /* 0x38 */
+    OBJ_WIDE(2);
     OBJ_WIDE(14);
     CapeQuad quad[42];           /* 0x1F8 */
     u8 pad3F0[0x498 - 0x3F0];
@@ -1692,6 +1698,7 @@ typedef struct Vehicle {
             };   /* 0x54 */
         };
     };
+    OBJ_WIDE(2);
     OBJ_WIDE(10);
     struct FileSlot *bumped;                   /* 0xD8: the other object last bumped into */
     s8 bDC;                      /* 0xDC: frame counter 0..5 */
@@ -1847,6 +1854,7 @@ typedef struct MapActor {
 #pragma pack(push, 4)
 typedef struct HpObj {
     u8 pad00[0xF6];
+    OBJ_WIDE(2);
     OBJ_WIDE(17);
     u16 hp;
 } HpObj;
@@ -1856,6 +1864,7 @@ typedef struct HpObj {
 #pragma pack(push, 4)
 typedef struct AngledObj {
     u8 pad00[0xAE];
+    OBJ_WIDE(2);
     OBJ_WIDE(16);
     s16 rot[3];
 } AngledObj;
@@ -2036,7 +2045,7 @@ void ShutdownLevel(void);
 void GameMainLoop(void);
 void DrawMessageBox(int flag);
 s16 GetCameraYawSpeed(void);
-int GetVehicleMode(void);                         /* overlay function */
+void *GetVehicleMode(void);                         /* overlay function */
 void _bu_init(void);
 void DrawObjectShadow(struct Actor *who, struct MocapObj *shape);
 /* CD audio (XA / CDDA) layer, text_8003FF00.c; PsyQ CD calls */
@@ -2059,7 +2068,7 @@ void ClearPlayerStartPoint(void);
 struct SpawnRec *StartEffect(void *who, int kind);
 /* source/core/models.c neighbours: model records, spawn helpers (text_8003B1C0.c) */
 struct SpawnRec *StartModelEffect(u8 *who, u32 kind, u32 arg);
-struct SpawnRec *StartModelEffectThunk(u32 unused, u8 *who, u32 kind, u32 arg);
+struct SpawnRec *StartModelEffectThunk(const void *unused, u8 *who, u32 kind, u32 arg);
 void StartObjectModelEffect(Fsm *f, void *obj, void *obj2, s16 *offset);
 void MarkModelCells(int model, TileRec *cell, void *obj, int a);
 void SetupModelPlacement(int model, void *obj);

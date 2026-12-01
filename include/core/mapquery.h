@@ -15,7 +15,7 @@ int GetMessageTargetHeight(const TileRec *msg, int x, int z);
 int GetMessageOffset(const TileRec *msg);
 int GetCellSlopeByZ(const TileRec *rec, int x, int z);
 int GetCellSlopeByX(const TileRec *rec, int a, int b);
-int UpdateActorGroundInteraction(struct Actor *obj, int flags, int speed, int a3);
+int UpdateActorGroundInteraction(struct Actor *obj, int flags, int speed, FileSlot *a3);
 void GetSlopeStepVector(const TileRec *rec, const s32 *pos, s16 *out);
 void CheckEdgeModelRecords(const s32 *obj, int range);
 int IsOnSlopeCellKindA(const void *obj);

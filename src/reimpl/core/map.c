@@ -1831,14 +1831,14 @@ u16 DrawOverviewMap(int x, int z, MapRect *r, u32 *cells)
     SetDrawArea(prim, &area);
     ot = CurrentOrderingTable;
     *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (ot[1] & 0xFFFFFF);
-    ot[1] = (ot[1] & 0xFF000000) | ((u32)(uptr)prim & 0xFFFFFF);
+    ot[1] = (ot[1] & 0xFF000000) | OtAddress(prim);
     prim = PrimitiveBufferCursor;
     PrimitiveCount += 1;
     PrimitiveBufferCursor += 0xC;
     SetDrawArea(prim, &DisplayedBuffer->clip);
     ot = CurrentOrderingTable;
     *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (ot[-1] & 0xFFFFFF);
-    ot[-1] = (ot[-1] & 0xFF000000) | ((u32)(uptr)prim & 0xFFFFFF);
+    ot[-1] = (ot[-1] & 0xFF000000) | OtAddress(prim);
     nearest = DrawMapMarkers(r, px, (s16)z);
     tex = (u8 *)GetTextureOffset(2) + 0x920;
     halfX = (px + ((u16)x >> 15)) >> 1;

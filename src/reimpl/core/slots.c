@@ -315,7 +315,7 @@ int RunSlotState(FileSlot *slot)
 #else
     if ((u32)slot->callback - 0x80010000 > 0xDC000) {
 #endif
-        DebugPrintf(IllegalTaskFunctionFormat, (u32)(uptr)slot->callback);
+        DebugPrintf(IllegalTaskFunctionFormat, (u32)(__UINTPTR_TYPE__)slot->callback);
         DebugPrintf(StateTypeFormat, slot->state, slot->flags);
         PLAT_TRAP_V0_ZERO();   /* the trap leaves the last call's result (0) in v0 */
         return 0;

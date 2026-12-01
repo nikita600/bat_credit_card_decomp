@@ -38,7 +38,7 @@ void SpawnBossProjectileEffect(Actor *boss, u32 kind_)
         desc->flags = desc->flags | 0x80;
         InsertSlotAtFront(GameSlotList, r);
     }
-    SetBossObject((int)(uptr)boss);
+    SetBossObject(boss);
 }
 
 // 0x800C8528

@@ -1284,7 +1284,7 @@ FileSlot *SpawnObjectOfType(int type, int x, int z, int yaw)
 /* Contact between two objects: when one of them (a `b`'s request block, or `d`) is of visibility class 10 it is the
  * `strong` one, and the one that equals the scene actor's f4C is the `hit` one; then ApplyHit is called for the pair
  * (hit with 0x14 and the strong one with 0x200, or hit alone with 1). */
-void HandleObjectContact(FileSlot *a, FileSlot *b, int unused, void *d)
+void HandleObjectContact(FileSlot *a, FileSlot *b, const void *unused, void *d)
 {
     Actor *scene = (Actor *)CurrentScene[0]->obj;
     FileSlot *strong = 0;
@@ -1323,7 +1323,7 @@ void SetVehicleScaledValue(Vehicle *v, int value)
 // 0x800ACA60
 /* Distance test: takes the difference q - p in x and z, halves both until |dx| + |dz| fits 16 bits, and when dx * dx +
  * dz * dz is below *limit stores p and q in *outP / *outQ and the new square in *limit. Returns 1 for a hit, 0 otherwise. */
-u32 TestHalvedDistance(const Vec3 *p, const Vec3 *q, s32 *outP, s32 *outQ, int *limit)
+u32 TestHalvedDistance(const Vec3 *p, const Vec3 *q, const Vec3 **outP, const Vec3 **outQ, int *limit)
 {
     int dx = q->x - p->x;
     int dz = q->z - p->z;
@@ -1335,8 +1335,8 @@ u32 TestHalvedDistance(const Vec3 *p, const Vec3 *q, s32 *outP, s32 *outQ, int *
     }
     sq = dx * dx + dz * dz;
     if (sq < *limit) {
-        *outP = (s32)(uptr)p;
-        *outQ = (s32)(uptr)q;
+        *outP = p;
+        *outQ = q;
         *limit = sq;
         return 1;
     }
@@ -1524,7 +1524,7 @@ void VehicleCollisionResponse(FileSlot *a, FileSlot *b)
     } else if (vb->flags & 0x4000) {
         ApplyHit(a, 0, 0x201, 5);
     } else {
-        HandleObjectContact(b, a, (int)(uptr)vb, vb);
+        HandleObjectContact(b, a, vb, vb);
     }
     rec.who = 0;
     if ((GetObjectVisibility(vb) & 0xFF) == 0) {
@@ -3102,7 +3102,7 @@ void IntegrateVehicleMovement(Vehicle *o, Vehicle *v, Vehicle *p)
 // 0x800B0A28
 /* Fills two halfword triples for the vehicle: `rot` = (0, f118 + f11A, 0) masked to 12 bits and `vec` = (sin, 0, cos) of the
  * angle f11C scaled by the speed (f124 >> 12) and shifted right by 12, plus the offset halfwords f40 / f42 / f44. */
-void FillVehicleRotationVectors(Vehicle *v, int unused, u16 *rot, u16 *vec)
+void FillVehicleRotationVectors(Vehicle *v, const void *unused, u16 *rot, u16 *vec)
 {
     int speed;
 
@@ -3307,7 +3307,7 @@ int UpdateVehiclePhysics(void *o, FileSlot *slot, Vehicle *v, Actor *act)
         UpdateLaneChangeAndSteering(v);
         IntegrateVehicleMovement(0, v, (Vehicle *)act);
     }
-    FillVehicleRotationVectors(v, (int)(uptr)act, rot, vec);
+    FillVehicleRotationVectors(v, act, rot, vec);
     vec2[0] = vec[0];
     vec2[1] = vec[1];
     vec2[2] = vec[2];
@@ -3515,7 +3515,7 @@ int HandleVehicleDamage(Fsm *stk, s32 *obj, Vehicle *v)
         v->pushX = 0;
         v->pushY = 0;
         v->pushZ = 0;
-        ReleaseCarriedObject(actor, actor, CurrentScene[0], (uptr)obj);
+        ReleaseCarriedObject(actor, actor, CurrentScene[0], obj);
         ApplyHit(CurrentScene[0], 0, 0x200, 5);
         def->b26 = 0xFE;
         scene->state = 0xF;
@@ -3704,14 +3704,14 @@ int IsObjectVisibleInMode2(void *obj)
 
 // 0x800B1D18
 /* Returns the global CurrentVehicleMode (vehicle mode). */
-int GetVehicleMode(void)
+void *GetVehicleMode(void)
 {
     return CurrentVehicleMode;
 }
 
 // 0x800B1D28
 /* Sets the global CurrentVehicleMode (vehicle mode). */
-void SetVehicleMode(int a)
+void SetVehicleMode(void *a)
 {
     CurrentVehicleMode = a;
 }
@@ -3918,7 +3918,7 @@ int VehicleSlotState(FileSlot *slot)
         UpdateVehicleState(slot);
         tile = act->tile;
         if ((s16)UpdateVehiclePhysics(pl, slot, v, act) != 2) {
-            FireTriggerPair((u32)(uptr)slot, 4, 0, tile, act->tile, act->map);
+            FireTriggerPair(slot, 4, 0, tile, act->tile, act->map);
         } else {
             MarkedBitSet[2] = MarkedBitSet[2] | 4;
             return (s16)PlayerObjectSlotState(slot);
@@ -3936,12 +3936,12 @@ int VehicleSlotState(FileSlot *slot)
             return (s16)VehicleObjectVisibleState(slot, v);
         }
         if (v->flags & 0x400) {
-            FireTriggerPair((u32)(uptr)slot, 4, 0, tile, act->tile, act->map);
+            FireTriggerPair(slot, 4, 0, tile, act->tile, act->map);
         }
         break;
     case 0x28:
         if (CrashSceneTimer == 0x3C) {
-            PlaceActorRelativeTo(act, (Actor *)(uptr)(u32)GetVehicleMode());
+            PlaceActorRelativeTo(act, GetVehicleMode());
         }
         CrashSceneTimer = CrashSceneTimer - 1;
         VehicleFall((Vehicle *)act);

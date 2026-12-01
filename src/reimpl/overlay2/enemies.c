@@ -109,7 +109,7 @@ void ArrangeObjectsByNode(void)
     while (s != 0) {
         if ((s->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s) == 0 && (u16)GetEnemyActivityFlag(s) != 0 &&
             (u16)IsKnownGraph(((EnemyObj *)s->obj)->map) == 1) {
-            AppendEncounterEntry((u32)(uptr)s);
+            AppendEncounterEntry(s);
         }
         list = ObjectQueue;
         if (list->cur != 0) {
@@ -124,7 +124,7 @@ void ArrangeObjectsByNode(void)
 
 // 0x800C1D30
 /* Returns 0 when `v` is one of the two words of EncounterTable, otherwise 1. */
-u32 IsNotInEncounterTable(u32 v)
+u32 IsNotInEncounterTable(const void *v)
 {
     u8 i;
 
@@ -451,7 +451,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
     obj->fromY = from->y;
     obj->fromZ = from->z;
     if (src == 0) {
-        GetDistance3DExact((const Vec3 *)from, obj, (uptr)&v);
+        GetDistance3DExact((const Vec3 *)from, obj, &v);
         NormalizeAndClampVector(&v);
         k = (u16)(power / 10) + 3;
         if (k < 2) {
@@ -482,7 +482,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
             obj->knockZ = 0;
             return;
         }
-        GetDistance3DExact((const Vec3 *)src->request, obj, (uptr)&v);
+        GetDistance3DExact((const Vec3 *)src->request, obj, &v);
         NormalizeAndClampVector(&v);
         k = (u16)(power / 5);
         if (k < 2) {
@@ -560,7 +560,7 @@ void EnemyHitReaction(Actor *from, FileSlot *slot, FileSlot *src, int anim, u16 
 // 0x800C2D54
 /* Distance between two 3D points (square root of the sum of squares of the differences); when `c` is not 0 it is the
  * address of a vector that receives the three differences. */
-int GetDistance3DExact(const Vec3 *a, const void *obj, uptr c)
+int GetDistance3DExact(const Vec3 *a, const void *obj, void *c)
 {
     const Vec3 *b = (const Vec3 *)obj;
     s32 *out = (s32 *)c;
@@ -1395,7 +1395,7 @@ int EnemyStunnedState(EnemyObj *obj)
     EnemyRec *data = obj->data;
 
     if (obj->step == 0) {
-        if (FLD32(((u8 *)CurrentScene[0]->obj), 0x4C) == 0) {
+        if (((Actor *)CurrentScene[0]->obj)->attacker == NULL) {
             u8 k = data->event;
 
             if (k != 0 && k < 0x80) {

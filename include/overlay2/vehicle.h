@@ -38,7 +38,7 @@ void DetachCarriedObject(Fsm *s);
 int TestObjectCollisions(Fsm *slot, int stop);
 int FindFarVisibleObject(void);
 FileSlot *CreateNewVehicle(int kind, Actor *P, int mode, int x, int z, int yaw);
-u32 TestHalvedDistance(const Vec3 *p, const Vec3 *pos, s32 *o1, s32 *o2, int *lim);
+u32 TestHalvedDistance(const Vec3 *p, const Vec3 *pos, const Vec3 **o1, const Vec3 **o2, int *lim);
 void VehicleCollisionResponse(FileSlot *slot, FileSlot *b);
 int TestCellDirectionBit(int cell, int dir);
 u8 FindOpenDirectionCode(int cell, int row);

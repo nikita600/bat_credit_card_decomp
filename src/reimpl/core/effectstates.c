@@ -137,7 +137,7 @@ int ReactionLevelDurationState(Fsm *f)
         who = CurrentScene[0];
     } else {
         time = ((HpObj *)((FileSlot *)level->attacker)->obj)->hp >> 1;
-        who = (FileSlot *)(uptr)level->attacker;
+        who = level->attacker;
     }
     if (time == 0) {
         time = 1;

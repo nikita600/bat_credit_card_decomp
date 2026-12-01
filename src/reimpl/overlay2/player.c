@@ -848,7 +848,7 @@ u16 MovePlayerActor(FileSlot *slot, Actor *a, Actor *p, MoveOut *out)
         }
     }
     LiftPlatformUnderActor(p, a);
-    s = (s16)UpdateActorGroundInteraction(a, mode, p->def->b21, (int)(uptr)slot);
+    s = (s16)UpdateActorGroundInteraction(a, mode, p->def->b21, slot);
     if (s > 0) {
         if (p->sinceHit >= 0x15) {
             ApplyHit(slot, NULL, (u16)s, 0xC);
@@ -1350,7 +1350,7 @@ u16 MoveEnemyActor(FileSlot *slot, Actor *a, EnemyObj *p, MoveOut *out)
         a->pushY = 0;
         a->velY = 0;
     }
-    dmg = (s16)UpdateActorGroundInteraction(a, req.mode, 0x1E, (int)(uptr)slot);
+    dmg = (s16)UpdateActorGroundInteraction(a, req.mode, 0x1E, slot);
     if (dmg > 0) {
         dmg = 0;
     }
@@ -1735,7 +1735,7 @@ void MovePlayersToStart(u32 level, StartPos *pos)
  * it stands on none) go to Var(0x2A) / Var(0x29) in units of 32; when the drop is more than 0x800 and the other
  * actor (`player`) is not flagged 2 it calls SetReverbOption (and the sound SetXaVolumePercent with 0x4B or 0xC); the facing in
  * quarter turns goes to Var(0x2B); flags 2 / 4 / 1 of the player become bits 4 / 2 / 8 of MarkedBitSet. */
-void UpdatePlayerHeightInfo(Actor *player, int unused, Actor *a)
+void UpdatePlayerHeightInfo(Actor *player, const void *unused, Actor *a)
 {
     int top = 0xFA;
     int bottom;
@@ -3764,7 +3764,7 @@ void UpdatePlayerPhysics(Fsm *slot, Actor *a)
         }
         a->fallVel = a->velY;
     }
-    FireTriggerPair((u32)(uptr)slot, a->y == floor ? a->baseFlags : (a->baseFlags | 0x800), (u8)(mv + a->b42), tile, a->tile, a->map);
+    FireTriggerPair(slot, a->y == floor ? a->baseFlags : (a->baseFlags | 0x800), (u8)(mv + a->b42), tile, a->tile, a->map);
 }
 
 // 0x80097724
@@ -3881,7 +3881,7 @@ void PlayerSlideFrame(Fsm *slot, Actor *a)
     DECAY16(a->velX, SpeedDecay);
     DECAY16(a->velZ, SpeedDecay);
     DECAY16(a->velY, SpeedDecay);
-    FireTriggerPair((u32)(uptr)slot, a->baseFlags | 0x800, a->b42, tile, a->tile, a->map);
+    FireTriggerPair(slot, a->baseFlags | 0x800, a->b42, tile, a->tile, a->map);
 }
 
 // 0x80097EC8
@@ -3970,7 +3970,7 @@ u32 TryGrabObject(Actor *a, Actor *b, Fsm *slot, int flag)
 /* Lets go of the object the actor `a` carries (f4C): clears its words 0x124 / 0x20 / 0x24, flag 4, sets the handler of the
  * slot `c` to PlayerMainState and the carried entry's state to 0x1D (visible) or 0x20, puts `b` at the position `pos` (or where the
  * object was), clears the carry, runs the set-up calls (SetHudBlendValue with the kind's byte 0x26 ...) and the sound call. */
-void ReleaseCarriedObject(void *a_, void *b_, void *c_, uptr pos_)
+void ReleaseCarriedObject(void *a_, void *b_, void *c_, const void *pos_)
 {
     Actor *a = a_;
     Actor *b = b_;
@@ -4086,7 +4086,7 @@ void TestDropCarriedObject(Actor *a, Actor *b, FileSlot *c)
                 pos.x += d[0];
                 (pos.z += d[2]);
                 if ((u16)TestProbeAtPosition(&out, (Actor *)c, (const Vec3 *)b, &pos) != 0) {
-                    ReleaseCarriedObject(a, b, c, (uptr)&pos);
+                    ReleaseCarriedObject(a, b, c, &pos);
                     return;
                 }
             }
@@ -4288,7 +4288,7 @@ int PlayerSlotState(FileSlot *slot)
         UpdatePlayerStatus(a, (Fsm *)slot, (const s32 *)a);
     }
     DrawActorHud(a, slot, a);
-    UpdatePlayerHeightInfo(a, (int)(uptr)slot, a);
+    UpdatePlayerHeightInfo(a, slot, a);
     return 0;
 }
 
@@ -4424,10 +4424,10 @@ int PlayerMainState(FileSlot *slot)
         break;
     case 0x1F:
         if (DeathSequenceFlag == 1) {
-            int r = GetVehicleMode();
+            Actor *r = GetVehicleMode();
 
             if (r != 0) {
-                PlaceActorRelativeTo(a, (Actor *)(uptr)(u32)r);
+                PlaceActorRelativeTo(a, r);
                 DeathSequenceFlag = 0;
             }
         }
@@ -4655,7 +4655,7 @@ tail_start:
     }
     DrawActorHud(a, slot, a);
     UpdatePlayerStatus(a, (Fsm *)slot, (const s32 *)a);
-    UpdatePlayerHeightInfo(a, (int)(uptr)slot, a);
+    UpdatePlayerHeightInfo(a, slot, a);
     TestWeaponSwingHit(a, slot, a);
     return 0;
 }
@@ -4734,9 +4734,9 @@ int PlayerInVehicle(FileSlot *slot)
     }
     DrawActorHud(a, slot, a);
     UpdatePlayerStatus(a, (Fsm *)slot, (const s32 *)a);
-    UpdatePlayerHeightInfo(a, (int)(uptr)slot, a);
+    UpdatePlayerHeightInfo(a, slot, a);
     CountDownActorTimer(a);
-    FireTriggerPair((u32)(uptr)slot, a->baseFlags, 0xC, tile0, a->tile, a->map);
+    FireTriggerPair(slot, a->baseFlags, 0xC, tile0, a->tile, a->map);
     return 0;
 }
 
@@ -5049,7 +5049,7 @@ void SetHitReactionSpeeds(Actor *p, FileSlot *e, FileSlot *c, int unused, u16 x,
             Vec3 v;
             int k;
 
-            GetDistance3DExact((const Vec3 *)p, obj, (uptr)&v);
+            GetDistance3DExact((const Vec3 *)p, obj, &v);
             NormalizeAndClampVector(&v);
             k = (u16)(x / 10);
             if (idx == 8) {

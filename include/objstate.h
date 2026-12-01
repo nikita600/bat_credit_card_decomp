@@ -32,7 +32,7 @@ GVAR(LevelRec, LevelTable, [55]);
 
 FileSlot *FindObjectInBox(void *pos, void *list, int a, int b);
 
-int IsEnemyDeadOrMissing(int a);        /* overlay function, TODO: name */
+u32 IsEnemyDeadOrMissing(struct FileSlot *s);        /* overlay function, TODO: name */
 
 int CreateEffectEmitter(void *pos, int a);                  /* overlay function, TODO: name */
 
@@ -64,7 +64,7 @@ int IsKindInEffectRange(int a);
 
 void MoveActorWithoutCollision(Fsm *f, void *obj, void *obj2, MoveOut *out);           /* overlay function, TODO: name */
 
-int FindObjectNearPoint(void *obj, u32 a, s32 *limit);               /* overlay functions, TODO: names */
+struct FileSlot *FindObjectNearPoint(void *obj, void *list, s32 *limit);               /* overlay functions, TODO: names */
 
 void MoveActorWithCollision(Fsm *f, void *obj, void *obj2, MoveOut *out);
 
@@ -96,7 +96,7 @@ void SetupCameraFromActorAndJump(struct CameraBlock *camera, Actor *obj, const u
 
 void SetCurrentCameraBlock(void *camera);
 
-void SetVehicleMode(u8 *obj);                                  /* overlay functions, TODO: names */
+void SetVehicleMode(void *a);                                  /* overlay functions, TODO: names */
 
 void ResetCameraModes(struct CameraBlock *camera);
 
@@ -111,7 +111,7 @@ void MarkModelCells(int model, TileRec *cell, void *obj, int a);
 
 u32 GetGroundDistance(const void *obj, const void *level, s32 *out);
 
-FileSlot *SpawnProjectile(void *obj, int a, s32 *pos, int kind);
+FileSlot *SpawnProjectile(void *obj, struct Actor *a, s32 *pos, int kind);
 
 int AngleToDirectionNumber(int angle);
 

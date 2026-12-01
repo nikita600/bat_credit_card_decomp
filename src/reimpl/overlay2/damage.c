@@ -477,7 +477,7 @@ FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *ou
 FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
 {
     MocapObj *rec = o->mocap;
-    u32 swing = (u32)(uptr)wpn->map;
+    u32 swing = wpn->map != NULL;
     u32 pass;
     u32 s5;
     Vec3 mid;

@@ -4,8 +4,8 @@
 
 #include "game.h"
 
-GVAR(u32, ModelFileA, []);
-GVAR(u32, ModelFileB, []); /* [0]: level number of the models, two model files (outside gp range) */
+extern void *ModelFileA[];
+extern void *ModelFileB[];
 GVAR(u8, ModelSelectorA, []);
 GVAR(u8, ModelSelectorB, []); /* sub-file selectors of the two model files */
 GVAR(u8, GlobalLightSettings, []);                                  /* [0..2]: three limits, see LoadMcdModels */

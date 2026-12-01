@@ -1158,7 +1158,7 @@ void RunPlayerCommandQueue(int unused, Actor *obj, Actor *pos)
 
 // 0x8002914C
 /* Same for an enemy/actor: the queue is at obj + 0x38, results go to the flags u16 at 0x86. */
-void RunActorCommandQueue(int unused, void *obj_, Actor *pos)
+void RunActorCommandQueue(const void *unused, void *obj_, Actor *pos)
 {
     CmdActor *obj = (CmdActor *)obj_;
     MocapObj *state = obj->mocap;

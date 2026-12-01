@@ -41,7 +41,7 @@ void DrawGadgetCarousel(Menu *pane)
     int s3;
     MenuItem *s2;
     s16 fp;
-    int v;
+    TexRect *v;
 
     SpinAngle1 = (SpinAngle1 + 0x14) & 0xFFF;
     SpinAngle0 = (SpinAngle0 + 0xA) & 0xFFF;
@@ -115,8 +115,8 @@ void DrawGadgetCarousel(Menu *pane)
                 DrawModelAtScreenPos((s16)(s5 + 0xA0), (s16)(s1 + 0x8E), s2->text, &m, colC, 0);
             } else {
                 SetScreenOffset((s16)(s5 + 0xA0), (s16)(s1 + 0x8E));
-                v = (int)(uptr)GetTextureOffset(6);
-                DrawRotatedTexturedQuad(out, &SpinAngle0, colC, (const u8 *)((TexRect *)(uptr)(u32)v + s2->text), ((int)(scale[0] << 18)) >> 16, (s16)m.t[2]);
+                v = (TexRect *)GetTextureOffset(6);
+                DrawRotatedTexturedQuad(out, &SpinAngle0, colC, (const u8 *)(v + s2->text), ((int)(scale[0] << 18)) >> 16, (s16)m.t[2]);
                 SetDefaultScreenOffset();
             }
             s4 = (s4 + (u16)step) & 0xFFF;
@@ -764,7 +764,7 @@ void OpenPauseMenu(void)
 
     ClearOrderingTables();
     lv = GetMissionTableByte();
-    PushMenu(0, (u32)(uptr)GetCurrentMenu());
+    PushMenu(0, GetCurrentMenu());
     SetCurrentMenu(&MainPauseMenu);
     EnableStickAsDpad();
     old = GameState;

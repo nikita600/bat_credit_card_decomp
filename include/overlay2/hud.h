@@ -5,8 +5,8 @@
 #include "ovl2.h"
 
 u16 IsActorIdListed(Actor *a);
-void SetNearClipDistance(u32 a);
-void ResetNearClipIfMatches(int v);
+void SetNearClipDistance(FileSlot *v);
+void ResetNearClipIfMatches(const FileSlot *v);
 void SetHudBlendValue(int a);
 u8 RandomByteInRange(u8 lo, u8 hi);
 void StartScreenFlash(int a, int b, int c, int d, int e, int f, int g, int h);
@@ -15,7 +15,7 @@ void SetMinimapNibble(s16 x, s16 y, s16 val);
 int BuildMinimapBuffer(void);
 void UpdateMinimapScroll(void);
 void StartMinimapScroll(MapScrollCb cb);
-void DrawMinimapDisc(Actor *a, int b, Actor *p);
+void DrawMinimapDisc(Actor *a, const void *b, Actor *p);
 void DrawHudQuadRow(int count, int base);
 void DrawHudBoxFrame(int slot, int blend, TexRect *pics, u8 *colA, u8 *colB);
 void **AddHudTexturedQuad(void **out, TexRect *base);

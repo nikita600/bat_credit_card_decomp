@@ -29,7 +29,7 @@ PLAT_GLOBAL_REG(u8 *, R_prim, "$23");        /* s7 */
         u32 *ot_ = (u32 *)(ot); \
         u32 *tag_ = (u32 *)(p); \
         *tag_ = (*tag_ & 0xFF000000) | (*ot_ & 0xFFFFFF); \
-        *ot_ = (*ot_ & 0xFF000000) | ((u32)(uptr)(p) & 0xFFFFFF); \
+        *ot_ = (*ot_ & 0xFF000000) | OtAddress(p); \
     } while (0)
 
 #define PRIM_W(p, off, v)    (*(u32 *)((u8 *)(p) + (off)) = (v))
@@ -878,7 +878,7 @@ u32 SubdividePolyA(u8 *prim, u32 *ot, u32 level)
             words += 0xD;
             link = *ot & 0xFFFFFF;
             *(u32 *)prim = 0x0C000000 | link;
-            *ot = (u32)(uptr)prim & 0xFFFFFF;
+            *ot = OtAddress(prim);
             prim += 0x34;
         }
         p0 += rowSkip; p1 += rowSkip; p2 += rowSkip; p3 += rowSkip;
@@ -947,7 +947,7 @@ u32 SubdividePolyB(u8 *prim, u32 *ot, u32 level)
             *(u16 *)(prim + 0xE) = clut;
             words += 0xA;
             *(u32 *)prim = 0x09000000 | (*ot & 0xFFFFFF);
-            *ot = (u32)(uptr)prim & 0xFFFFFF;
+            *ot = OtAddress(prim);
             prim += 0x28;
             if (k == 0) {
                 continue;
@@ -966,7 +966,7 @@ u32 SubdividePolyB(u8 *prim, u32 *ot, u32 level)
             *(u16 *)(prim + 0xE) = clut;
             words += 0xA;
             *(u32 *)prim = 0x09000000 | (*ot & 0xFFFFFF);
-            *ot = (u32)(uptr)prim & 0xFFFFFF;
+            *ot = OtAddress(prim);
             prim += 0x28;
         }
         r0 += rowSkip;
@@ -1024,7 +1024,7 @@ u32 SubdividePolyC(u8 *prim, u32 *ot, u32 level)
             *(u16 *)(prim + 0x16) = tpage;
             words += 0xA;
             *(u32 *)prim = 0x09000000 | (*ot & 0xFFFFFF);
-            *ot = (u32)(uptr)prim & 0xFFFFFF;
+            *ot = OtAddress(prim);
             prim += 0x28;
         }
         p0 += rowSkip; p1 += rowSkip; p2 += rowSkip; p3 += rowSkip;
@@ -1087,7 +1087,7 @@ u32 SubdividePolyD(u8 *prim, u32 *ot, u32 level)
             *(u16 *)(prim + 0xE) = clut;
             words += 8;
             *(u32 *)prim = 0x07000000 | (*ot & 0xFFFFFF);
-            *ot = (u32)(uptr)prim & 0xFFFFFF;
+            *ot = OtAddress(prim);
             prim += 0x20;
             if (k == 0) {
                 continue;
@@ -1100,7 +1100,7 @@ u32 SubdividePolyD(u8 *prim, u32 *ot, u32 level)
             *(u16 *)(prim + 0xE) = clut;
             words += 8;
             *(u32 *)prim = 0x07000000 | (*ot & 0xFFFFFF);
-            *ot = (u32)(uptr)prim & 0xFFFFFF;
+            *ot = OtAddress(prim);
             prim += 0x20;
         }
         r0 += rowSkip;

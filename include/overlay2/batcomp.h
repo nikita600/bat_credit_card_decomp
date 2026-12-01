@@ -7,7 +7,7 @@
 void PlaceCursorOnPlayer(int unused, Menu *c);
 void PlaceCursorOnScene(int unused, Menu *c);
 void ApplyCursorEntry(int unused, Menu *c);
-void OpenCursorMenu(int a, u32 b);
+void OpenCursorMenu(void *a, Menu *b);
 void MoveCursorLeft(int unused, Menu *c);
 void MoveCursorRight(int unused, Menu *c);
 void MoveCursorUp(int unused, Menu *c);
@@ -36,6 +36,6 @@ void SetEncounterPointer(void *p);
 int CheckEncounterHeight(void);
 void MarkNearbyObjects(u32 limit, Actor *a);
 void FindNearestEncounterObject(Actor *a);
-void AppendEncounterEntry(u32 v);
+void AppendEncounterEntry(const void *v);
 
 #endif
