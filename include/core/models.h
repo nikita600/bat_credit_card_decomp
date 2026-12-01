@@ -17,7 +17,7 @@ int NextModelGeneration(void);
 void ReleaseModelsFromGeneration(u32 level);
 void CreateEmptyModelEntries(void);
 void DetachModelEntries(void);
-ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, u32 arg);
+ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, void *arg);
 int ModelChunkHandler2(const u8 *data, const char *id, u32 size, void *arg);
 int ModelChunkHandlerLarge(const u8 *data, const char *id, u32 size, void *arg);
 void *LoadModelsSubFile(int file, const u8 *sub);

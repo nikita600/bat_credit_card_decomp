@@ -84,7 +84,7 @@ s32 GetDirectionAngleXZ(const Vec3 *a, const Vec3 *b);
 
 void DrawObjectShadow(struct Actor *who, struct MocapObj *shape);
 
-s16 GetObjectFacingAngle(struct CapeObj *shape);                                /* overlay function, TODO: name */
+u32 GetObjectFacingAngle(struct CapeObj *shape);                                /* overlay function, TODO: name */
 
 void RotateVectorByAngles(const void *rot, const s16 *in, s16 *out);
 

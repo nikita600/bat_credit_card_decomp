@@ -1058,6 +1058,11 @@ def execute(ram, stubs, protos, fn_addr, seed, args, rets, saved, proto):
             if before[off:off + 4096] != after[off:off + 4096]:
                 for i in range(off, off + 4096):
                     if before[i] != after[i] and not (lo <= i < hi): diff[RAM_BASE + i] = after[i]
+    # '@stack_words': words that receive the address of a local; the two compilers place it differently in their frames
+    for a in rets.get('@stack_words', []):
+        if RAM_BASE <= a < RAM_BASE + RAM_SIZE - 4 and lo <= struct.unpack_from('<I', after, a - RAM_BASE)[0] - RAM_BASE < hi:
+            for i in range(a, a + 4):
+                diff.pop(i, None)
     keep = tuple(m.reg(r) for r in [16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30])
     rmask = MASK.get(proto[0], 0xffffffff)
     result = None if proto[0] == 'void' or m.halted or m.fault else m.reg(2) & rmask

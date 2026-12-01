@@ -17,19 +17,19 @@ GVAR(s16, CameraAngle);
 GVAR(u8, LightColourTable, []);
 
 s16 GetAngleDifference(int from, int to);
-u16 GetPlayerWord(void);                                     /* overlay function, TODO: name */
+u32 GetPlayerWord(void);                                     /* overlay function, TODO: name */
 u8 *BlendGlobalLights(const u8 *src, u32 n);                     /* overlay function, TODO: name */
 
 // 0x8003971C
 /* Stores the model at index id if that entry is empty. */
-u32 AddModelListEntry(IList *list, int id, ModelEntry *model)
+u32 AddModelListEntry(IList *list, int id, ModelEntry **model)
 {
     ModelEntry **entry = &list->entries[(u16)id];
 
     if (*entry != NULL) {
         return 0;
     }
-    *entry = model;
+    *entry = *model;
     return 1;
 }
 
@@ -95,7 +95,9 @@ SpawnRec *StartEffect(void *who_, int kind)
     r->vertices = model->verts;
     r->heights = model->arr5;
     r->shape = NULL;
-    r->angled = NULL;
+#ifndef BAT_ORIGINAL_LAYOUT
+    r->angled = NULL;       /* the original leaves the word of the previous effect in this slot */
+#endif
     r->sub[0] = 0;
     r->sub[1] = 0;
     r->sub[2] = 0;
@@ -141,9 +143,16 @@ void PlaceShapePoints(const s32 *pos, MocapObj *obj, ModelEntry *rec)
  * built stay in the pool. (Restoring the values from before the loop made later primitives overwrite linked ones.) */
 void DrawEffects(void)
 {
-    RenderReq req = {0};
+    RenderReq req PORT_ZERO_INIT;
     u16 i;
 
+#ifdef BAT_ORIGINAL_LAYOUT
+    req.uvPages[0] = (const void *)0x01010101;   /* the original's filler for effects without a texture page */
+    req.uvPages[1] = (const void *)0x01010101;
+    req.uvPages[2] = (const void *)0x01010101;
+    req.uvPages[3] = (const void *)0x01010101;
+    req.uvPages[4] = (const void *)0x01010101;
+#endif
     req.colors = LightColourTable;
     req.minDepth = 8;
     req.primitive = PrimitiveBufferCursor;
@@ -308,7 +317,7 @@ void DrawMovingShapeEffect(RenderReq *req, SpawnRec *rec)
     s32 dz;
 
     if (rec->angled == NULL) {
-        shadow = GetPlayerWord() != 0;
+        shadow = (u16)GetPlayerWord() != 0;
     }
     if (shape == NULL || shape->animId == 0xFFFF) {
         return;
@@ -456,7 +465,7 @@ void DrawShapePolygons(RenderReq *req, SpawnRec *rec)
         SetRotMatrix(m);
         TransMatrix(m, view);
         SetTransMatrix(m);
-        d = (s16)GetAngleDifference(GetObjectFacingAngle(shape), CameraAngle);
+        d = (s16)GetAngleDifference((s16)GetObjectFacingAngle(shape), CameraAngle);
         if ((d < 0 ? -d : d) < 0x400) {
             req->zOffset = -0xE8;
         } else {

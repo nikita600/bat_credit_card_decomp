@@ -122,24 +122,28 @@ A byte or instruction match is not required. C code is correct when it behaves l
 checked by replacing verified functions in the original program in batches and playing (anything unverified stays original).
 `CC1PSX` is optional for this route.
 
-difftest (`-n 60`) over all modules: **117 failures at the start, 81 now** (28 since `ef20385`, 53 older).
+difftest (`-n 60`) over all modules: **117 failures at the start, 51 now. Every failure that appeared after `ef20385` is
+fixed**; the 51 left also failed there (12 in the main EXE, 39 in OVERLAY2). The functions touched in the last batch pass
+`-n 1500`; no mutation checks were done.
 
-Because original and C functions are mixed, a C function must keep the original interface. Where a port needs another one,
-the header selects it under `BAT_ORIGINAL_LAYOUT` (example: `PLAY_SOUND_FROM`, `include/core/soundreq.h`).
+Because original and C functions are mixed, a C function must keep the original interface and the original structure
+layouts. Where a port needs something else, the header selects it under `BAT_ORIGINAL_LAYOUT`.
 
-Fixed so far: `TurnObjectTowards` takes the object again; `FireTrigger` and `PushMenu` keep / pass the unused first argument;
-`PlaySoundFromSource` takes the object on the PS1, and `RunActorCommandQueue` plays from the object again (it used the other
-object's position, on PC too); two list walks are inline as in the original.
+What the port had changed for the PS1 build:
 
-The calls through the overlay tables (`DeviceOps`, `ViewerDriverTable`, `Overlay5FunctionTable`, `BC->ovl4Table`) are back
-for the PS1 build (`include/overlay_tables.h`; PC still calls directly). Found there: `ConfirmItemChosen` called
-`GetCurrentCard` instead of `GetSlotUsedWord(item->arg)`, on PC too.
+* interfaces: `TurnObjectTowards`, `FireTrigger`, `PushMenu`, `AddModelEntry`, `PlaySoundFromSource`, `FileIoHandler`,
+  `PlayMovie` (`PLAY_SOUND_FROM`, `REQUEST_FILE` select the form);
+* calls through the overlay tables (`include/overlay_tables.h`);
+* layouts: `RenderReq` was 4 bytes short from 0x42 on (`minDepth`, `mode` moved); the map loader requests had no original
+  form, including the word swap at the end of `LoadMapObjectTask`;
+* level data block: the model pool is at +0x9000 inside it; `SizeOverlayAreas` records the new area ends;
+* return types declared differently in two places, which dropped a truncation (`GetPlayerWord`, `GetObjectFacingAngle`).
 
-Open groups of the new failures:
+Bugs of the C code found on the way, on PC too: `RunActorCommandQueue` played sounds at the wrong object;
+`ConfirmItemChosen` asked the wrong card function.
 
-* map loader: request structures and callbacks (`FileIoHandler` interface, slot sizes), the largest group;
-* model setup (`AddModelEntry`, model chunk handlers, draw functions);
-* `PlayMovie` (extra `path` argument), `InitParticlePool` and single cases.
+Next: set `-G0` in `tools/reimpl_build.py` (still `-G8`), build a disc image and try it in DuckStation; then the 51 older
+failures.
 
 ## The plan
 

@@ -21,7 +21,11 @@
  * Returns 3 when the file could not be found or started, otherwise the stop code (1 = aborted from
  * outside, 0 = played to the end). `timeout` is the time (in VSync counts) after which `abortCb`
  * starts being asked. */
-s16 PlayMovie(const MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout, const char *path)
+#ifdef BAT_ORIGINAL_LAYOUT
+s16 PlayMovie(const MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout)
+#else
+s16 PlayMovieFromPath(const MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout, const char *path)
+#endif
 {
     u8 file[24];                 /* CdlFILE */
     s16 stop = 0;                /* code from the abort callback (sp+0x30 in the original) */
@@ -41,7 +45,11 @@ s16 PlayMovie(const MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int tim
         CORE_FAIL(MovieSourceName, 0xFD);
     }
     DecDCTvlcBuild(MovieWorkBuffer);
+#ifdef BAT_ORIGINAL_LAYOUT
+    if (CdSearchFile(file, movie->path) == 0) {
+#else
     if (CdSearchFile(file, path) == 0) {
+#endif
         return 3;
     }
     SetupMoviePlayback(movie, a, b);
@@ -397,8 +405,15 @@ void PlayMovieFile(MovieCb abortCb, const MovieDesc *movie, Rect *a, Rect *b, in
 
     sprintf(name, MoviePathFormat, AssetTable[movie->fileId].id);
     token = NextMemorySerial();
+#ifdef BAT_ORIGINAL_LAYOUT
+    ((MovieDesc *)movie)->path = name;
+#endif
     if ((u16)IsCdAvailable()) {
-        PlayMovie(movie, abortCb, a, b, timeout, name);
+#ifdef BAT_ORIGINAL_LAYOUT
+        PlayMovie(movie, abortCb, a, b, timeout);
+#else
+        PlayMovieFromPath(movie, abortCb, a, b, timeout, name);
+#endif
     }
     FreeAgedBlocks(token);
 }

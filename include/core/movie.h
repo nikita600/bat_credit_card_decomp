@@ -4,7 +4,12 @@
 
 #include "game.h"
 
-s16 PlayMovie(const MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout, const char *path);
+/* The original takes the file name from the descriptor; ports, whose descriptors stay read only, pass it. */
+#ifdef BAT_ORIGINAL_LAYOUT
+s16 PlayMovie(const MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout);
+#else
+s16 PlayMovieFromPath(const MovieDesc *movie, MovieCb abortCb, Rect *a, Rect *b, int timeout, const char *path);
+#endif
 void MdecOutputCallback(void);
 void SetupMoviePlayback(const MovieDesc *movie, Rect *a, Rect *b);
 void StopMoviePlayback(Rect *a, Rect *b);

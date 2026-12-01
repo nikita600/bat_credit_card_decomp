@@ -26,6 +26,14 @@ typedef struct FileRequest {
 ORIG_OFFSET(FileRequest, onLoaded, 0x14);
 ORIG_SIZE(FileRequest, 0x20);
 
-FileSlot *FileIoHandler(int id, const u8 *sub, void *buffer, FileSlotFn onLoaded, FileSlotFn onFound, int requestSize);
+/* Queues the load of a sub-file. The request block of the original holds every kind of request; ports allocate the size the
+ * caller needs, so their function takes it as an extra argument. */
+#ifdef BAT_ORIGINAL_LAYOUT
+FileSlot *FileIoHandler(int id, const u8 *sub, void *buffer, FileSlotFn onLoaded, FileSlotFn onFound);
+#define REQUEST_FILE(id, sub, buffer, onLoaded, onFound, requestSize) FileIoHandler(id, sub, buffer, onLoaded, onFound)
+#else
+FileSlot *FileIoHandlerSized(int id, const u8 *sub, void *buffer, FileSlotFn onLoaded, FileSlotFn onFound, int requestSize);
+#define REQUEST_FILE(id, sub, buffer, onLoaded, onFound, requestSize) FileIoHandlerSized(id, sub, buffer, onLoaded, onFound, requestSize)
+#endif
 
 #endif

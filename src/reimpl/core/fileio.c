@@ -12,7 +12,11 @@
 /* Takes a free slot, describes the file `id` (sub-file selector `sub`, 4 bytes) in its request and makes
  * sure a buffer exists: the caller's `buffer`, or a fresh allocation of the sub-file size when 0.
  * Returns the slot, or 0 when there is no free slot or the allocation fails (the slot is given back). */
-FileSlot *FileIoHandler(int id, const u8 *sub, void *buffer, FileSlotFn onLoaded, FileSlotFn onFound, int requestSize)
+#ifdef BAT_ORIGINAL_LAYOUT
+FileSlot *FileIoHandler(int id, const u8 *sub, void *buffer, FileSlotFn onLoaded, FileSlotFn onFound)
+#else
+FileSlot *FileIoHandlerSized(int id, const u8 *sub, void *buffer, FileSlotFn onLoaded, FileSlotFn onFound, int requestSize)
+#endif
 {
     FileSlot *slot;
     FileRequest *req;

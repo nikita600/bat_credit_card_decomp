@@ -197,7 +197,7 @@ typedef struct IList {
 } IList;
 
 /* Returns non-zero (low 16 bits) when `id` is acceptable. */
-typedef u32 (*ModelsTestFn)(IList *list, int id, struct ModelEntry *entry);
+typedef u32 (*ModelsTestFn)(IList *list, int id, struct ModelEntry **entry);
 
 /* Called by ReleaseIdListEntry with the list and the id that is being released; the result is ignored. */
 typedef void (*ModelsFreeFn)(IList *list, int id);
@@ -634,7 +634,11 @@ typedef struct PolyF4 {
 typedef struct MovieDesc {
     u16 fileId;                  /* index into AssetTable (PlayMovieFile builds the path from it) */
     u16 pad02;
+#ifdef BAT_ORIGINAL_LAYOUT
+    const char *path;            /* 0x04: zero on disc; PlayMovieFile puts the file name here */
+#else
     u32 reservedPath;            /* Zero on disc. The runtime path is passed separately. */
+#endif
     s16 depth;                   /* 0x08: 1 = 24 bit pictures */
     s16 clearBars;               /* 0x0A: non-zero = clear the unused screen area */
     u16 width;                   /* 0x0C: width of the frame in pixels */
@@ -913,10 +917,15 @@ typedef struct RenderReq {
     const u8 *primitiveEnd;
     s16 zOffset;
     s16 primitiveCount;
-    u16 uvOffset;
-    u16 minDepth;
-    u32 mode;
+    u16 uvOffset;                /* 0x40 */
+    u16 pad42;
+    u16 minDepth;                /* 0x44 */
+    u16 pad46;
+    u32 mode;                    /* 0x48 */
 } RenderReq;
+ORIG_OFFSET(RenderReq, minDepth, 0x44);
+ORIG_OFFSET(RenderReq, mode, 0x48);
+ORIG_SIZE(RenderReq, 0x4C);
 
 /* Frame profiler: one (last, total) pair of root counter 2 samples per section. */
 typedef struct ProfTimer {

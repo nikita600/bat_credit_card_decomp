@@ -4,7 +4,11 @@
 
 #include "game.h"
 
+#ifdef BAT_ORIGINAL_LAYOUT
+GVAR(u32, OverlayAddressTable, [6]);          /* SizeOverlayAreas writes the end words */
+#else
 GVAR(const u32, OverlayAddressTable, [6]);
+#endif
 GVAR(OverlayDesc, OverlayDescriptors, [3]);
 GVAR(s16, LoadedOverlayNumber);               /* number of the loaded overlay, -1 = none */
 GVAR(u32, HeapAreaStart);

@@ -156,7 +156,14 @@ void SizeOverlayAreas(void)
             which = i;
         }
     }
+#ifdef BAT_ORIGINAL_LAYOUT
+    for (i = 0; i < 3; i++) {                  /* the original also records the new ends of the areas */
+        OverlayAddressTable[i * 2 + 1] = OverlayAddressTable[i * 2] + biggest;
+    }
+    heapStart = (u8 *)OverlayAddressTable[which * 2 + 1];
+#else
     heapStart = OverlayDescriptors[which].address + biggest;
+#endif
 #ifdef PLATFORM_PC
     InitMemoryHeap(heapStart, Plat_HeapTop() - heapStart);
 #else

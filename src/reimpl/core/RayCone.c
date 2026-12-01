@@ -257,7 +257,7 @@ void DrawVisibleCells(void)
     Vec3 pos;
     Vec3 v;
     u8 matrix[0x20];
-    RenderReq req = {0};
+    RenderReq req PORT_ZERO_INIT;
     s32 x[7];
     s32 z[7];
     s32 minX;

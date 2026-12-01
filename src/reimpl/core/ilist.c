@@ -9,7 +9,7 @@
 /* Looks for an id for which `test` succeeds, starting at the list's cursor and wrapping from `count`
  * back to 1; at most count-1 ids are tried. On success the id is stored in slots[index] and becomes
  * the new cursor. If every try fails the game halts. */
-void AddModelEntry(IList *list, int index, ModelEntry *entry, ModelsTestFn test)
+void AddModelEntry(IList *list, int index, ModelEntry **entry, ModelsTestFn test)
 {
     int tries = list->count - 1;
     u32 id = list->cursor;       /* not kept to 8 bits: it may reach 256 before the wrap check */

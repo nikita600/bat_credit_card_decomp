@@ -115,7 +115,7 @@ void SetupModel(u32 num, u32 flag, void *data, s16 *verts, s16 *arrB, void *arr6
 
     if (!reuse) {
         if (isNew) {
-            AddModelEntry(ModelList, (u16)num, slot, AddModelListEntry);
+            AddModelEntry(ModelList, (u16)num, &slot, AddModelListEntry);
         } else {
             MODEL_FAIL(0x706);
         }
@@ -187,7 +187,7 @@ void CreateEmptyModelEntries(void)
         if (MODEL(i) != NULL) {
             MODEL_FAIL(0x78C);
         }
-        AddModelEntry(ModelList, i, entry, AddModelListEntry);
+        AddModelEntry(ModelList, i, &entry, AddModelListEntry);
     }
 }
 
@@ -216,7 +216,7 @@ void DetachModelEntries(void)
 // 0x8003AEC8
 /* IFF chunk handler for a model: header at `hdr`, then the 12 byte vertex records, the second array and the
  * optional third. The chunk id ("M<number>") selects the model number. Returns the model's entry. */
-ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, u32 arg)
+ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, void *arg)
 {
     int num = ParseDecimal(id + 1);
     u8 *data = (u8 *)(hdr + 1);
@@ -236,7 +236,7 @@ ModelEntry *ModelChunkHandler(ModelHeader *hdr, const char *id, u32 size, u32 ar
 /* Loads a model chunk and continues parsing the file. */
 int ModelChunkHandler2(const u8 *data, const char *id, u32 size, void *arg)
 {
-    ModelChunkHandler((ModelHeader *)data, id, size, 0);
+    ModelChunkHandler((ModelHeader *)data, id, size, arg);
     return 0;
 }
 
@@ -244,7 +244,7 @@ int ModelChunkHandler2(const u8 *data, const char *id, u32 size, void *arg)
 /* Handler variant for larger models: after the standard setup the bounds are scaled by 14. */
 int ModelChunkHandlerLarge(const u8 *data, const char *id, u32 size, void *arg)
 {
-    ModelEntry *entry = ModelChunkHandler((ModelHeader *)data, id, size, 0);
+    ModelEntry *entry = ModelChunkHandler((ModelHeader *)data, id, size, arg);
     int i;
 
     for (i = 0; i < 6; i++) {
@@ -417,7 +417,7 @@ SpawnRec *StartModelEffectThunk(const void *unused, u8 *who, u32 kind, u32 arg)
 void DrawModelAtScreenPos(int x, int y, u32 id, void *matrix, u8 *buf, int flag)
 {
     ModelEntry *e = MODEL_ENTRY(id);
-    RenderReq req = {0};
+    RenderReq req PORT_ZERO_INIT;
 
     if (e == NULL || e->data == NULL) {
         return;

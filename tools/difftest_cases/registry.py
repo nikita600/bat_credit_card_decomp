@@ -229,6 +229,14 @@ def load_screen(ctx):
     ctx.rets['GetDrawBufferIndex'] = lambda m: m.rng.choice([0, 1])
 
 
+def movie_file(ctx):
+    """PlayMovieFile(abortCb, movie, a, b, timeout): the descriptor gets the address of the local file name."""
+    if not ctx.args[1]:
+        ctx.args[1] = ctx.scratch(0x40)                   # the game never passes no descriptor
+    ctx.w16(ctx.args[1], ctx.rng.randrange(0x80))         # a file of AssetTable, not far memory
+    ctx.rets['@stack_words'] = [ctx.args[1] + 4]
+
+
 def movie_play(ctx):
     """PlayMovie: decoder state, timing and the stubs that steer the playback loop."""
     rng = ctx.rng
@@ -1184,6 +1192,7 @@ SETUPS = {
     'BuildBoneMatrices': mocap_skeleton,
     'InitDoubleBuffer': display_init,
     'PlayMovie': movie_play,
+    'PlayMovieFile': movie_file,
     'GetDrawBufferIndex': draw_buffers,
     'LoadScreenHandler': load_screen,
     'FinishSceneSetup': main_scene_wait,

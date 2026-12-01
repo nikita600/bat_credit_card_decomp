@@ -10,7 +10,7 @@ GVAR(ModelEntry *, ModelListSlots, [MODEL_ENTRY_CAPACITY]);
 GVAR(u16, RunningEffectCount);
 GVAR(u32, RenderCameraPositionY, []);                                    /* camera position (x = RenderCameraPosition, y, z = RenderCameraPositionZ) */
 
-u32 AddModelListEntry(IList *list, int id, ModelEntry *model);
+u32 AddModelListEntry(IList *list, int id, ModelEntry **model);
 void ClearModelListEntry(IList *list, int id);
 void InitEffectTable(void);
 void SetModelPool(ModelEntry *pool);

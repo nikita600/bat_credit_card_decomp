@@ -19,7 +19,11 @@ void InitParticlePool(void)
 
     for (i = 0; i < 0x7F; i++) {
         e = &ParticlePool[i];
+#ifdef BAT_ORIGINAL_LAYOUT
+        e->next = e + 1;                 /* the original links the last record past the pool */
+#else
         e->next = i + 1 < 0x7F ? e + 1 : NULL;
+#endif
         e->b28 = 0;
     }
     ParticleFreeList = ParticlePool;

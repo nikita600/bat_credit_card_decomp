@@ -28,6 +28,7 @@ typedef __UINTPTR_TYPE__ uptr;   /* pointer sized unsigned integer */
 
 #ifdef BAT_ORIGINAL_LAYOUT
 #define BAT_INLINE BAT_ALWAYS_INLINE
+#define PORT_ZERO_INIT                          /* the original leaves such locals as they are */
 #define ORIG_OFFSET(type, member, off) _Static_assert(__builtin_offsetof(type, member) == (off), #type "." #member)
 #define ORIG_SIZE(type, size) _Static_assert(sizeof(type) == (size), "size of " #type)
 /* The run time slot pointer kept inside a map file record. */
@@ -35,6 +36,7 @@ typedef struct FileSlot *__attribute__((may_alias)) FileSlotInRecord;
 #define RECORD_SLOT(rec) (*(FileSlotInRecord *)&(rec)->fileSlot)
 #else
 #define BAT_INLINE static inline
+#define PORT_ZERO_INIT = {0}
 #define ORIG_OFFSET(type, member, off) _Static_assert(1, "")
 #define ORIG_SIZE(type, size) _Static_assert(1, "")
 #endif
