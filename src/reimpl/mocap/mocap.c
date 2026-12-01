@@ -32,8 +32,9 @@ typedef struct CmdActor {
     u8 pad00[0x38];
     OBJ_WIDE(3);
     struct MocapObj *mocap;  /* 0x38 */
-    u8 pad3C[0x29];
-    OBJ_WIDE(7);
+    const ModelEntry *model; /* 0x3C */
+    u8 pad40[0x25];
+    OBJ_WIDE(6);
     u8 f65;                      /* 0x65: set to 0x3C after an attack */
     u8 pad66[0x20];
     OBJ_WIDE(3);
@@ -75,7 +76,7 @@ void CountDownSpecialCharge(void *obj);                                         
 
 void PlayerJumpStart(void *obj, const s32 *pos);                             /* overlay function, TODO: name */
 
-void PlaySoundFromSource(void *obj, int sound);
+void PlaySoundFromSource(const s32 *pos, const ModelEntry *model, int offset);
 
 void SetupEncounter(void *obj);                                             /* overlay function, TODO: name */
 
@@ -476,12 +477,13 @@ void SplitActorPositionAccumulators(MocapObj *a, s16 *out)
 }
 
 // 0x800278FC
-void GetScrollDelta(ScrollObj *obj, ScrollOut *out)
+/* The Z half of SplitActorPositionAccumulators: the whole units of accZ go to out[2] and are taken off. */
+void GetScrollDelta(MocapObj *a, s16 *out)
 {
-    s32 whole = obj->pos / 256;
+    s32 whole = a->accZ / 256;
 
-    out->delta = whole;
-    (obj->pos = obj->pos - ((s16)whole << 8));
+    out[2] = whole;
+    a->accZ -= (s16)whole << 8;
 }
 
 // 0x80027930
@@ -1179,7 +1181,7 @@ void RunActorCommandQueue(const void *unused, void *obj_, Actor *pos)
             } else if (cmd >= 0xE0) {
                 obj->f86 |= 1 << low;
             } else {
-                PlaySoundFromSource(obj, CommandSoundIdsB[low]);
+                PlaySoundFromSource(&pos->x, obj->model, CommandSoundIdsB[low]);
             }
         } else if (cmd >= 0xD0) {
             PlaySoundAtPosition(&pos->x, CommandSoundIds[low]);

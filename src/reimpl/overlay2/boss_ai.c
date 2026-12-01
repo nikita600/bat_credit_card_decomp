@@ -405,7 +405,7 @@ next:
         u32 clr = 1;
 
         if (s1->counter == 0 && !(s1->stateFlags & 0x2000)) {
-            GetScrollDelta(s1->block, &s3->velX);
+            GetScrollDelta(s1->mocap, (s16 *)&s3->velX);
             if (!(s1->stateFlags & 0x800)) {
                 clr = 0;
             }

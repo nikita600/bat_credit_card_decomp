@@ -274,7 +274,7 @@ void DrawParticleQuads(Actor *a, QuadObj *o, TexRect *tex, void *list)
 
                 rec = o->rec;
                 if (rec == NULL) {
-                    rec = o->model->sets[t >> 13];
+                    rec = (TexRect *)o->unit->ctx2[t >> 13];
                     if (rec == NULL) {
                         break;
                     }

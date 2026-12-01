@@ -71,12 +71,6 @@ typedef struct EnvParams {
     MusicPitchFn pitchFn;
 } EnvParams;
 
-/* Plays a positioned sound for an object: sound 0x80 + a nibble from the object's info byte * 16 + offset. */
-typedef struct SoundSource {
-    u8 unk00[0x3C];
-    const u8 *info;              /* 0x3C */
-} SoundSource;
-
 /* The parts of game objects that the sound code reads. */
 typedef struct SoundObjType {
     u8 unk00[8];

@@ -533,9 +533,9 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                         if (hit == 1) {
                             dmg = 0;
                             s4->stateFlags = s4->stateFlags | 0x100000;
-                            PlaySoundFromSource(s4, 0xC);
+                            PlaySoundFromSource(&s4->x, s4->model, 0xC);
                         } else {
-                            PlaySoundFromSource(s4, (GetRandomNumber() & 1) ? 9 : 8);
+                            PlaySoundFromSource(&s4->x, s4->model, (GetRandomNumber() & 1) ? 9 : 8);
                         }
                     } else {
                         hit = 1;

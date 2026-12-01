@@ -18,19 +18,19 @@ int ApproxDistance2D(int dx, int dz);        /* distance in the x/z plane */
 
 u32 GetObjectVisibility(void *obj);             // 0x80041B14
 /* overlay: non-zero low byte = the object is visible */
-void PlaySoundFromSource(SoundSource *source, int offset)
+void PlaySoundFromSource(const s32 *pos, const ModelEntry *model, int offset)
 {
     SndCmd cmd;
     int kind = 0;
 
-    if (source->info != NULL) {
-        kind = (source->info[0] >> 2) & 0xF;
+    if (model != NULL) {
+        kind = (model->flags >> 2) & 0xF;
     }
     cmd.sound = (kind << 4) + 0x80 + offset;
     cmd.time = 2;
     cmd.vol = -1;
     cmd.pitch = -1;
-    cmd.pos = source;
+    cmd.pos = pos;
     cmd.op = 2;
     cmd.prio = 1;
     PlaySoundCommand(&cmd);

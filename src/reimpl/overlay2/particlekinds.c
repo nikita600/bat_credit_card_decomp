@@ -893,10 +893,10 @@ void SpawnDebrisCloud(Actor *a, ModelEntry *m, s16 *xy, u16 *zs, void *fn)
     }
     obj = (QuadObj *)slot->obj;
     owner = a->map;
-    obj->model = NULL;
+    obj->unit = NULL;
     obj->rec = m->unk;
     if (m->unk == NULL && owner != NULL) {
-        obj->model = (QuadTexOwner *)owner->unit;
+        obj->unit = owner->unit;
     }
     obj->x = a->x;
     obj->y = a->y;

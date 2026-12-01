@@ -741,11 +741,7 @@ typedef struct MapEmitterObj {
 } MapEmitterObj;
 #pragma pack(pop)
 
-/* Object of DebrisCloudState: texture record at 0x38, model with texture record tables at 0x50. */
-typedef struct QuadTexOwner {
-    u8 pad00[0x28];
-    struct TexRect *sets[];
-} QuadTexOwner;
+/* Object of DebrisCloudState: texture records at 0x38, or the map unit whose texture pages hold them at 0x50. */
 
 #pragma pack(push, 4)
 typedef struct QuadObj {
@@ -759,7 +755,7 @@ typedef struct QuadObj {
     u8 pad3C[0x10];
     OBJ_WIDE(3);
     ParticleFn fn;       /* 0x4C: particle function of the cloud */
-    struct QuadTexOwner *model;         /* 0x50 */
+    MapUnit *unit;                      /* 0x50 */
     u8 pad54[4];
     struct Particle *list;              /* 0x58 */
 } QuadObj;
@@ -1461,7 +1457,7 @@ void ChangeSpawnKindWithFade(int type);
 int GetDirectionAngleXZ2(const void *a, const void *b) PLAT_LABEL("GetDirectionAngleXZ");
 void *GetVehicleModeOf(void *obj) PLAT_LABEL("GetVehicleMode");
 u32 GetEnemyRecordValue(void *obj);
-void PlaySoundFromSource(void *obj, int a);
+void PlaySoundFromSource(const s32 *pos, const ModelEntry *model, int offset);
 int StartObjectScript(void *obj, void *p, u32 c);
 u16 IsInMissionProgressWindow(u32 a, u32 len);
 u8 GetMissionTableByte(void);
@@ -1508,7 +1504,7 @@ void ResetAndActivateActor(MocapObj *p);
 int GetNChunkValue(const MocapObj *m);
 u32 GetDistance3D(const s32 *pos, const s32 *p, s32 *out);
 void PlayRandomSoundOfThree(u8 *p);
-void GetScrollDelta(void *obj, void *out);
+void GetScrollDelta(MocapObj *a, s16 *out);
 void RunActorCommandQueue(const void *unused, void *obj_, Actor *pos);
 
 /* ---- menus: input tables, items and menu records (imported into native objects) ---- */

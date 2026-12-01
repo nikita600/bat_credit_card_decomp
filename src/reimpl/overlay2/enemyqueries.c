@@ -259,7 +259,11 @@ void PlayRandomEnemySound(void)
     n = RewindListCursor(ObjectQueue);
     while (n != NULL) {
         if ((i & 0xFFFF) == (idx & 0xFFFF)) {
-            PlaySoundFromSource(n->obj, 2);
+            {
+                EnemyObj *enemy = (EnemyObj *)n->obj;
+
+                PlaySoundFromSource(&enemy->x, enemy->model, 2);
+            }
             break;
         }
         n = AdvanceListCursor(ObjectQueue);

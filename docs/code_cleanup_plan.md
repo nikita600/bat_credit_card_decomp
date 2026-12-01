@@ -3,7 +3,7 @@
 Review of `src/reimpl` and `include` (about 67k lines), 2026-12-01. Follows `docs/pc_port/native_plan.md`: the PS1 build is not a constraint,
 the reference is the replay comparison (`tools/replay_compare.py`). The counts are from text searches: use them for scale, not as exact numbers.
 
-## 1. Bugs found (hard coded offsets that are wrong today)
+## 1. Bugs found (hard coded offsets)
 
 A "view" is a struct with leading padding laid over another struct. When the real struct changes, the view silently keeps the old offset.
 
@@ -12,6 +12,10 @@ A "view" is a struct with leading padding laid over another struct. When the rea
 | `ScrollObj.pos` (`reimpl_common.h`) | `MocapObj.accZ` | 0x10F0 | 0x10F0 / 0x1108 | x64: `GetScrollDelta` (boss movement) reads and writes another field |
 | `QuadTexOwner.sets` (`ovl2.h`) | `MapUnit.ctx2` | 40 | 40 / 72 | x64: debris clouds take their textures from `MapUnit.ctx` |
 | `SoundSource.info` (`sound_types.h`) | `EnemyObj.model` | 64 on x64 | 60 / 76 | x64: enemy and actor command sounds pick the sound set from a wrong field |
+
+All three are fixed (2026-12-01): the code names the real fields and the views are gone. `PlaySoundFromSource` now takes the position and the
+model entry; its difftest setup (`tools/difftest_cases/sound3.py`) still describes the old signature. Both replays are identical on x86 and
+x64.
 
 Offsets were measured with the 32 and 64 bit compilers. None of the three was reproduced in the running game. `SoundSource` was checked against
 `EnemyObj` only; it is also given `CmdActor`.
@@ -43,8 +47,8 @@ Not checked against data: `HandleSetMapObjectByteEvent` writes at `(u8 *)map + 0
 Each step is done one module or object family at a time, on x86 and x64, and ends with both replay comparisons identical. The replays do not
 cover the whole game (the crash of command 0x4D is an example), so each batch also needs a play test of what it touched.
 
-1. **Fix the three bugs** of section 1 by naming the real fields. Small.
-2. **Remove all views.** Replace the 18 padded structs with the real types. After this no struct depends on another struct's offsets by number.
+1. [x] **Fix the three bugs** of section 1 by naming the real fields.
+2. **Remove all views.** Replace the remaining padded structs with the real types. After this no struct depends on another struct's offsets by number.
 3. **One type per game object.** For each slot object family: one struct (a shared header struct as the first member where families really share
    fields), allocated with `sizeof`. Then delete `OBJ_WIDE`, `pragma pack`, `SLOT_BYTES`, `tools/obj_layout.py`. This is the largest and most
    valuable step: it removes the cause of this bug class. Fields that several families read through one pointer must be found first.

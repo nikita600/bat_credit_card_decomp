@@ -1224,7 +1224,7 @@ int AttackAnimationState(EnemyObj *obj, u8 anim)
         obj->step = obj->step + 1;
         (obj->anim = GetKindRecordHalfword(anim, ((u8)data->type)));
         if ((GetRandomNumber() & 0x3F) >= 0x11) {
-            PlaySoundFromSource(obj, 0xB);
+            PlaySoundFromSource(&obj->x, obj->model, 0xB);
         }
         obj->stateFlags |= 0x8000;
     } else if (obj->stateFlags & 0x100) {
