@@ -1469,7 +1469,6 @@ void ChangeSpawnKindWithFade(int type);
 int GetDirectionAngleXZ2(const void *a, const void *b) PLAT_LABEL("GetDirectionAngleXZ");
 void *GetVehicleModeOf(void *obj) PLAT_LABEL("GetVehicleMode");
 u32 GetEnemyRecordValue(void *obj);
-void PlaySoundFromSource(const s32 *pos, const ModelEntry *model, int offset);
 int StartObjectScript(void *obj, void *p, u32 c);
 u16 IsInMissionProgressWindow(u32 a, u32 len);
 u8 GetMissionTableByte(void);

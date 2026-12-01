@@ -2415,7 +2415,7 @@ void PassObjectPositionData(Actor *a, Actor *b)
         Fsm *tgt = (Fsm *)a->target;
 
         if (tgt != 0) {
-            TurnObjectTowards((u16 *)&b->rotY, (s16)((EnemyObj *)tgt->obj)->targetAngle, PlayerTurnRate);
+            TurnObjectTowards(b, (s16)((EnemyObj *)tgt->obj)->targetAngle, PlayerTurnRate);
         }
     }
 }
@@ -2438,7 +2438,7 @@ void PlayerInFrontOfObjectStep(Actor *a, Actor *b, Fsm *slot)
     if ((u16)TryGrabObject(a, b, slot, 0) != 0) {
         return;
     }
-    FireTrigger(a->baseFlags, a->b42, b->tile, b->map);
+    FireTrigger(slot, a->baseFlags, a->b42, b->tile, b->map);
     if (a->stateFlags & 2) {
         SetAllObjectsDeadHitState();
     } else {
@@ -2975,7 +2975,7 @@ void LandingPush(Actor *a, Actor *b, Fsm *slot)
         cond = ((b->y + 0x200) >> 5) < (int)lim;
     }
     if ((u16)cond) {
-        FireTrigger(a->baseFlags, a->b42, b->tile, b->map);
+        FireTrigger(slot, a->baseFlags, a->b42, b->tile, b->map);
     }
     b->velY += 0x16;
     if (b->velY >= 0x1F) {
@@ -4476,7 +4476,7 @@ int PlayerMainState(FileSlot *slot)
                 EnemyObj *o = FindSpecialModelObject();
 
                 if (o != 0) {
-                    TurnObjectTowards((u16 *)&a->rotY, (s16)o->targetAngle, PlayerTurnRate);
+                    TurnObjectTowards(a, (s16)o->targetAngle, PlayerTurnRate);
                 }
             }
         }

@@ -1112,7 +1112,7 @@ GVAR(Menu *, MenuStack, []);        /* 6 entries */
 Menu *GetCurrentMenu(void);
 Menu *SetCurrentMenu(Menu *menu);
 void SetOnlyMenu(Menu *menu);
-void PushMenu(int unused, Menu *menu);
+void PushMenu(const void *unused, Menu *menu);
 void SelectFirstListEntry(Menu *l);
 void DrawMenu(Menu *menu, int x, int y);
 

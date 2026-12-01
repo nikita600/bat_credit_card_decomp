@@ -30,7 +30,7 @@ void SpinViewRightStep(void);
 void SpinViewLeftStep(void);
 void TiltViewUpStep(void);
 void TiltViewDownStep(void);
-void LeaveViewerPage(u32 a, Menu *menu);
+void LeaveViewerPage(const void *unused, Menu *menu);
 void DrawButton(u16 *x, u16 *y, u16 *state, u32 unused, const char *text, u32 flag);
 void DrawPictureGrid(int x0, int y0, s16 *pos);
 void DrawLargePicture(int cx, int cy, int w, int h, u32 which);

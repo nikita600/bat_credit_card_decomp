@@ -7,6 +7,7 @@
 #include "overlay2/boss_ai.h"
 #include "overlay2/enemies.h"
 #include "overlay2/particles.h"
+#include "core/soundreq.h"
 
 // 0x800C8428
 /* Spawns the boss projectile effect 0x21 at the position `pos` lowered by 0x200 below the ground (GetMessageOffset): with the kind
@@ -262,7 +263,7 @@ void PlayRandomEnemySound(void)
             {
                 EnemyObj *enemy = (EnemyObj *)n->obj;
 
-                PlaySoundFromSource(&enemy->x, enemy->model, 2);
+                PLAY_SOUND_FROM(enemy, 2);
             }
             break;
         }

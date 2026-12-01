@@ -16,6 +16,7 @@
 #include "overlay2/enemyscript.h"
 #include "overlay2/player.h"
 #include "core/debug.h"
+#include "core/soundreq.h"
 
 #define ABS_(x) ((x) < 0 ? -(x) : (x))
 
@@ -183,32 +184,33 @@ int ClassifyEdgeColumn(const PathNode *p)
 
 // 0x800C1E74
 /* Advances the yaw by up to one step towards the relative angle. Returns 1 when no further turn is needed. */
-int TurnObjectTowards(u16 *yaw, int angle, int step)
+int TurnObjectTowards(void *object, int angle, int step)
 {
+    EnemyObj *obj = object;      /* an EnemyObj or an Actor: both keep rotY at the same place */
     u32 t = angle & (ANGLE_FULL - 1);
     s16 delta = step;
     int r;
     u32 v;
 
-    if (yaw == NULL || t == 0) {
+    if (obj == NULL || t == 0) {
         return 1;
     }
     if (t < ANGLE_FULL / 2) {
         if (delta < (int)t) {
             r = 0;
-            v = *yaw + delta;
+            v = obj->rotY + delta;
         } else {
             r = 1;
-            v = *yaw + t;
+            v = obj->rotY + t;
         }
     } else if (t > ANGLE_FULL / 2 && (int)t < ANGLE_FULL - delta) {
         r = 0;
-        v = *yaw - delta;
+        v = obj->rotY - delta;
     } else {
         r = 1;
-        v = *yaw + t - ANGLE_FULL;
+        v = obj->rotY + t - ANGLE_FULL;
     }
-    *yaw = v & (ANGLE_FULL - 1);
+    obj->rotY = v & (ANGLE_FULL - 1);
     return r;
 }
 
@@ -906,7 +908,7 @@ int WalkAlongPathState(EnemyObj *obj, u8 dirIn, u8 mode)
         if ((u32)(ang - 0xBB) >= 0xE8B) {
             return 0x1C;
         }
-        TurnObjectTowards(&obj->rotY, ang, obj->turnSpeed);
+        TurnObjectTowards(obj, ang, obj->turnSpeed);
         obj->stateFlags |= 0x800;
         return 0x1C;
     }
@@ -991,7 +993,7 @@ s16 EnemyTurnState(EnemyObj *obj)
     int r = PlayAnimationState(obj, 4, 0);
 
     if ((s16)r == 0x1C && !(obj->stateFlags & 0x2000)) {
-        TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+        TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     }
     return r;
 }
@@ -1003,7 +1005,7 @@ s16 EnemyTurnAnim5State(EnemyObj *obj)
     s16 r = PlayAnimationState(obj, 5, 0);
 
     if (r == 0x1C) {
-        TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+        TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     }
     return r;
 }
@@ -1015,7 +1017,7 @@ s16 EnemyTurnAnim6State(EnemyObj *obj)
     s16 r = PlayAnimationState(obj, 6, 0);
 
     if (r == 0x1C) {
-        TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+        TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     }
     return r;
 }
@@ -1064,7 +1066,7 @@ int WanderState(EnemyObj *obj)
             if ((u32)(ang - 0xBB) >= 0xE8B) {
                 return 0x1C;
             }
-            TurnObjectTowards(&obj->rotY, ang, obj->turnSpeed);
+            TurnObjectTowards(obj, ang, obj->turnSpeed);
             obj->stateFlags |= 0x800;
             return 0x1C;
         }
@@ -1097,7 +1099,7 @@ int EnemyAnim4State(EnemyObj *obj)
     if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    if ((u16)TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed) != 0) {
+    if ((u16)TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed) != 0) {
         return 0x1B;
     }
     return 0x1C;
@@ -1194,7 +1196,7 @@ int AttackOnSightState(EnemyObj *obj)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1224,13 +1226,13 @@ int AttackAnimationState(EnemyObj *obj, u8 anim)
         obj->step = obj->step + 1;
         (obj->anim = GetKindRecordHalfword(anim, ((u8)data->type)));
         if ((GetRandomNumber() & 0x3F) >= 0x11) {
-            PlaySoundFromSource(&obj->x, obj->model, 0xB);
+            PLAY_SOUND_FROM(obj, 0xB);
         }
         obj->stateFlags |= 0x8000;
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1373,7 +1375,7 @@ int EnemyGetHitState(EnemyObj *obj)
         obj->counter = 0;
         return 0x1B;
     }
-    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1606,7 +1608,7 @@ int FaceThePlayerState(EnemyObj *obj)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     if (obj->moveCode != 0) {
         return 0x29;
     }
@@ -1684,7 +1686,7 @@ int EnemyGetHitStateVariant(EnemyObj *obj)
         obj->counter = 0;
         return 0x1B;
     }
-    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     return 0x1C;
 }
 
@@ -1692,7 +1694,7 @@ int EnemyGetHitStateVariant(EnemyObj *obj)
 /* State function: turns the object towards halfword 0x50, then PlayAnimationOnceState with the animation 0x45 and the flag. */
 s16 TurnThenAnim45State(EnemyObj *obj)
 {
-    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     return PlayAnimationOnceState(obj, 0x45, 1);
 }
 
@@ -1700,7 +1702,7 @@ s16 TurnThenAnim45State(EnemyObj *obj)
 /* State function: turns the object towards halfword 0x50, then PlayAnimationOnceState with the animation 0x46 and the flag. */
 s16 TurnThenAnim46State(EnemyObj *obj)
 {
-    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     return PlayAnimationOnceState(obj, 0x46, 1);
 }
 
@@ -1711,7 +1713,7 @@ s16 TurnThenStoredAnimState(EnemyObj *obj)
 {
     s16 r;
 
-    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     r = PlayAnimationOnceState(obj, (u16)obj->curAnim, 1);
     obj->curAnim = 0xFFFF;
     return r;
@@ -1780,7 +1782,7 @@ int WalkToPlayerState(EnemyObj *obj, u8 anim)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     if (obj->moveCode != 0) {
         return 0x29;
     }
@@ -1791,7 +1793,7 @@ int WalkToPlayerState(EnemyObj *obj, u8 anim)
 /* State function: turns the object towards halfword 0x50, then PlayAnimationState with the animation 2. */
 s16 TurnThenAnim2State(EnemyObj *obj)
 {
-    TurnObjectTowards(&obj->rotY, obj->goalAngle, obj->turnSpeed);
+    TurnObjectTowards(obj, obj->goalAngle, obj->turnSpeed);
     return PlayAnimationState(obj, 2, 0);
 }
 
@@ -1849,7 +1851,7 @@ int StalkPlayerState(EnemyObj *obj)
     } else if (obj->stateFlags & 0x100) {
         return 0x1B;
     }
-    TurnObjectTowards(&obj->rotY, ang, obj->turnSpeed);
+    TurnObjectTowards(obj, ang, obj->turnSpeed);
     return 0x1C;
 }
 

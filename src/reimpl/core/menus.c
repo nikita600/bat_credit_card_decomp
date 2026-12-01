@@ -233,7 +233,7 @@ void SelectFirstListEntry(Menu *l)
 
 // 0x8003EB34
 /* Pushes a menu onto the menu stack. The first argument is not used by the original. */
-void PushMenu(int unused, Menu *menu)
+void PushMenu(const void *unused, Menu *menu)
 {
     if (MenuDepth >= MENUS_MAX_DEPTH) {
         CORE_FAIL_MSG(MenusNestedMsg, MenusSourceName, 0x227);

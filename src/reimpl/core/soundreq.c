@@ -7,6 +7,7 @@
 #include "core/spu.h"
 #include "core/unpack.h"
 #include "core/music_sm.h"
+#include "core/soundreq.h"
 
 GVAR(s32, RenderCameraPosition, []);         /* listener position (x, y, z) */
 
@@ -18,8 +19,15 @@ int ApproxDistance2D(int dx, int dz);        /* distance in the x/z plane */
 
 u32 GetObjectVisibility(void *obj);             // 0x80041B14
 /* overlay: non-zero low byte = the object is visible */
-void PlaySoundFromSource(const s32 *pos, const ModelEntry *model, int offset)
+#ifdef BAT_ORIGINAL_LAYOUT
+void PlaySoundFromSource(const void *source, int offset)
 {
+    const s32 *pos = source;
+    const ModelEntry *model = *(const ModelEntry *const *)((const u8 *)source + 0x3C);
+#else
+void PlaySoundFromParts(const s32 *pos, const ModelEntry *model, int offset)
+{
+#endif
     SndCmd cmd;
     int kind = 0;
 

@@ -105,7 +105,7 @@ u32 IsOtherObjectFlagged(FileSlot *self)
 {
     FileSlot *node;
 
-    for (node = RewindListCursor(ObjectQueue); node != NULL; node = AdvanceListCursor(ObjectQueue)) {
+    for (node = RewindListInline(ObjectQueue); node != NULL; node = AdvanceListInline(ObjectQueue)) {
         if (node != self && (u16)GetSlotObjectFlag5A(node) == 1) {
             return 1;
         }

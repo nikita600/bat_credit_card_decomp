@@ -25,6 +25,21 @@ void ClearSlotList(SlotList *list);
 void InitListCursor(SlotList *list);
 FileSlot *RewindListCursor(SlotList *list);
 FileSlot *AdvanceListCursor(SlotList *list);
+
+/* The same two steps for the places where the original has the code in line instead of a call. */
+BAT_ALWAYS_INLINE FileSlot *RewindListInline(SlotList *list)
+{
+    list->cur = list->head;
+    return list->cur;
+}
+
+BAT_ALWAYS_INLINE FileSlot *AdvanceListInline(SlotList *list)
+{
+    if (list->cur != NULL) {
+        list->cur = list->cur->next;
+    }
+    return list->cur;
+}
 void InsertSlotAtFront(SlotList *list, void *slot);
 void AppendSlot(SlotList *list, void *slot);
 void UnlinkSlot(SlotList *list, void *slot);

@@ -529,9 +529,9 @@ void CloseMenuAndResetMessage(void)
 // 0x80011364
 void OpenMenu(void *a, Menu *b)
 {
-    PushMenu(0, b);
+    PushMenu(a, b);
     SetCurrentMenu(&EntryListMenu);
-    LeaveViewerPage(0, &EntryListMenu);
+    LeaveViewerPage(a, &EntryListMenu);
     View3dSpinX = 0;
     View3dSpinY = 0;
     View3dSpinZ = 0;
@@ -559,7 +559,7 @@ void OpenRecord(MenuItem *a, Menu *b)
             LoadScreenSubFile(e, rec->b08);
         }
         LastSelectedItemId = (u16)a->arg;
-        PushMenu(0, b);
+        PushMenu(a, b);
         ClearLeftButtonCodes();
         ClearCursorMarkers();
         SetCurrentMenu(&BcMenuEntryList);
@@ -898,7 +898,7 @@ void PageUp(u32 unused, Menu *b)
 // 0x8001212C
 /* Leaves the viewer page: selects the list set (page 3 when the viewer flag f4DA was set, else page 0), resets the
  * scroll values and clears the viewer flag. `b->f20` is the page mode. */
-void LeaveViewerPage(u32 unused, Menu *b)
+void LeaveViewerPage(const void *unused, Menu *b)
 {
     MenuInput *list;
 
@@ -1920,7 +1920,7 @@ void ApplyPendingSpawnKind(void)
 void StartMinigame(void *a, Menu *b)
 {
     if (LoadEntryToBuffer(&AssetTable[ASSET_OVERLAY4], OVERLAY_AREA_4) != NULL) {
-        PushMenu(0, b);
+        PushMenu(a, b);
         SetCurrentMenu(&BcMenuAlt);
         InitNostalgia();
     }

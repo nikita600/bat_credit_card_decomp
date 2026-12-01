@@ -16,6 +16,7 @@
 #include "mocap/skin.h"
 #include "core/debug.h"
 #include "core/effects.h"
+#include "core/soundreq.h"
 
 /* Three halfwords at byte offset `off` of out = a * (1 - w) + b * w (gpf, then gpl on top of it). */
 #define BLEND_HALVES(row)    do {         GTE_MTC2(8, inv);         GTE_MTC2(9, (u16)a->m[row][0]); GTE_MTC2(10, (u16)a->m[row][1]);         GTE_MTC2(11, (u16)a->m[row][2]);         GTE_GPF_PAD();         GTE_MTC2(8, weight);         GTE_MTC2(9, (u16)b->m[row][0]); GTE_MTC2(10, (u16)b->m[row][1]);         GTE_MTC2(11, (u16)b->m[row][2]);         GTE_GPL();         out->m[row][0] = GTE_MFC2(9); out->m[row][1] = GTE_MFC2(10);         out->m[row][2] = GTE_MFC2(11);     } while (0)
@@ -76,7 +77,6 @@ void CountDownSpecialCharge(void *obj);                                         
 
 void PlayerJumpStart(void *obj, const s32 *pos);                             /* overlay function, TODO: name */
 
-void PlaySoundFromSource(const s32 *pos, const ModelEntry *model, int offset);
 
 void SetupEncounter(void *obj);                                             /* overlay function, TODO: name */
 
@@ -1181,7 +1181,7 @@ void RunActorCommandQueue(const void *unused, void *obj_, Actor *pos)
             } else if (cmd >= 0xE0) {
                 obj->f86 |= 1 << low;
             } else {
-                PlaySoundFromSource(&pos->x, obj->model, CommandSoundIdsB[low]);
+                PLAY_SOUND_FROM(obj, CommandSoundIdsB[low]);
             }
         } else if (cmd >= 0xD0) {
             PlaySoundAtPosition(&pos->x, CommandSoundIds[low]);

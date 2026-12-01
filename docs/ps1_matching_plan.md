@@ -116,6 +116,29 @@ global pass that can fix many functions at once and has not been tried.
 Extrapolation (rough, from 11 samples): about two thirds of the 688 "close" functions are cheap, which would take the match
 share from 31% to about 55%. Nothing was measured for the 593 "different" ones; expect them to be much more expensive.
 
+## Acceptance by behaviour (user decision, 2026-12-01)
+
+A byte or instruction match is not required. C code is correct when it behaves like the original assembly. The game is then
+checked by replacing verified functions in the original program in batches and playing (anything unverified stays original).
+`CC1PSX` is optional for this route.
+
+difftest (`-n 60`) over all modules: **117 failures at the start, 89 now** (36 since `ef20385`, 53 older).
+
+Because original and C functions are mixed, a C function must keep the original interface. Where a port needs another one,
+the header selects it under `BAT_ORIGINAL_LAYOUT` (example: `PLAY_SOUND_FROM`, `include/core/soundreq.h`).
+
+Fixed so far: `TurnObjectTowards` takes the object again; `FireTrigger` and `PushMenu` keep / pass the unused first argument;
+`PlaySoundFromSource` takes the object on the PS1, and `RunActorCommandQueue` plays from the object again (it used the other
+object's position, on PC too); two list walks are inline as in the original.
+
+Open groups of the new failures:
+
+* calls through the overlay tables (`ViewerDriverTable`, `Overlay5FunctionTable`, `DeviceOps`, `BC->ovl4Table`) became direct
+  calls and the tables are no longer stored: original code that reads them would break;
+* map loader: request structures and callbacks (`FileIoHandler` interface, slot sizes), the largest group;
+* model setup (`AddModelEntry`, model chunk handlers, draw functions);
+* `PlayMovie` (extra `path` argument), `InitParticlePool` and single cases.
+
 ## The plan
 
 1. **Compile everything.** Done, see the measurement above.

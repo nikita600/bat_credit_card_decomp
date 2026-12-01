@@ -208,7 +208,7 @@ void ApplyCursorEntry(int unused, Menu *c)
 /* Opens the cursor menu: pushes the menu, sets CursorMenu up and, when the cursor was never placed (x == 0), places it. */
 void OpenCursorMenu(void *a, Menu *b)
 {
-    PushMenu(0, b);
+    PushMenu(a, b);
     SetCurrentMenu(&CursorMenu);
     if (CursorMenu.defX == 0) {
         PlaceCursorOnScene(0, &CursorMenu);

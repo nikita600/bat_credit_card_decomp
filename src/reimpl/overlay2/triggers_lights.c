@@ -91,7 +91,7 @@ u32 FireTriggerPair(const void *unused, u32 mask, u32 lvl, const TileRec *a3, co
 
 // 0x800B52C0
 /* Tests the tile's trigger against the incoming mask, updates its repeat count, and starts its script. Returns 1 if it fired. */
-u32 FireTrigger(u32 mask, u32 lvl, const TileRec *tile, MapObj *piece)
+u32 FireTrigger(const void *unused, u32 mask, u32 lvl, const TileRec *tile, MapObj *piece)
 {
     MapTrigger *ent;
     u16 s0 = 0;

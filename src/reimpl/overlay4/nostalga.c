@@ -138,7 +138,7 @@ void CheckSlotCollisions(FileSlot *slot, NostObj *pos)
             break;
         }
         list = NostalgiaGame->objects;
-        other = AdvanceListCursor(list);
+        other = AdvanceListInline(list);
     }
 }
 

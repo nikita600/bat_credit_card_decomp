@@ -10,6 +10,7 @@
 #include "overlay2/enemyqueries.h"
 #include "overlay2/pickups.h"
 #include "overlay2/player.h"
+#include "core/soundreq.h"
 
 /* Word view of entry i of the state stack of an Fsm (the entry is 4 bytes: value + padding; the original writes whole words). */
 #define STK_W(f, i) (((u32 *)(f)->stack)[i])
@@ -533,9 +534,9 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                         if (hit == 1) {
                             dmg = 0;
                             s4->stateFlags = s4->stateFlags | 0x100000;
-                            PlaySoundFromSource(&s4->x, s4->model, 0xC);
+                            PLAY_SOUND_FROM(s4, 0xC);
                         } else {
-                            PlaySoundFromSource(&s4->x, s4->model, (GetRandomNumber() & 1) ? 9 : 8);
+                            PLAY_SOUND_FROM(s4, (GetRandomNumber() & 1) ? 9 : 8);
                         }
                     } else {
                         hit = 1;

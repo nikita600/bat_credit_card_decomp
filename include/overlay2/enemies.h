@@ -12,7 +12,7 @@ u32 IsNotInEncounterTable(const void *v);
 void ClearObjectHalfwords(EnemyObj *obj);
 s16 GetKindRecordHalfword(u8 a, u8 b);
 int ClassifyEdgeColumn(const PathNode *p);
-int TurnObjectTowards(u16 *yaw, int angle, int step);
+int TurnObjectTowards(void *object, int angle, int step);
 u8 ChooseNextNode(EnemyObj *obj, s16 *out, u8 mode);
 u8 PickRandomNeighbourNode(EnemyObj *obj, u16 noBack, s16 *out);
 void GetNeighbourCellOffset(s32 *x, s32 *z, s16 a, s16 b);
