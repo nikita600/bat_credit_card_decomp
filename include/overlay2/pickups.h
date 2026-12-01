@@ -24,7 +24,7 @@ int ScriptWaitPickupTest(const ScriptCmd *cmd, Fsm *f);
 int ScriptBranchPickupTest(const ScriptCmd *cmd, Fsm *f);
 int ScriptGivePickup(const ScriptCmd *cmd, Fsm *f);
 int ScriptSetGameFlag(const ScriptCmd *cmd, Fsm *f);
-s16 GetShotDamageIndex(s16 idx);
+s16 GetShotDamageIndex(int idx_);
 void InitSlotObject(Fsm *s);
 void ApplyHitRecord(MoveOut *rec, Fsm *vs, u8 *vo, const ProjKind *att);
 

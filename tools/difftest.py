@@ -767,6 +767,7 @@ REAL_FUNCS = {'ReadBigEndianU32', 'CopyFourBytes', 'PixelRectToCells', 'GetMemor
 REAL_FUNCS.update({'AddToByteList', 'FindInByteList'})      # LoadEnemyData reads the list they build
 REAL_FUNCS.add('AddHudTexturedQuad')      # DrawHudBar reads the primitive that it hands out
 REAL_FUNCS.add('RegisterGraph')      # RebuildGraphList reads the list that RegisterGraph builds
+REAL_FUNCS.update({'SetColourBlue', 'EmptyPlayerFunc'})      # CopyParticleColour / EmptyDebugFunc3 of the asm fall through into them
 
 
 def fit_ret(ret, val):

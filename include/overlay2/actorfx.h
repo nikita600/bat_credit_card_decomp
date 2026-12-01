@@ -8,7 +8,7 @@ Particle *AllocActorParticle(Actor *a, void *list);
 void DrawActorParticles(Actor *a, void *tex, void *list, u8 *desc);
 u32 ThrownProjectileState(Fsm *f);
 void SteerHomingProjectile(FxObj *p, Fsm *s);
-void AddPlayerStatusEffect(s16 x);
+void AddPlayerStatusEffect(int x_);
 u32 HomingMissileState(Fsm *f);
 u32 SimpleProjectileState(Fsm *f);
 u32 SparkBurstState(Fsm *f);

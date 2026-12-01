@@ -216,7 +216,7 @@ u32 CollectDoorDirections(u8 *buf, s32 *pos)
 
     for (d = 0; d < 8; d += 2) {
         if ((u16)IsCellTypeInDirection(d, pos, 1) == 1) {
-            n = AppendByteToBuffer(buf, d, n, 4);
+            n = AppendByteToBuffer(buf, d, (u8)n, 4);
         }
     }
     return (u8)n;

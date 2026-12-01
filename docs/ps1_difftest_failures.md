@@ -4,6 +4,28 @@ State of 2026-12-01, commit `7563136`: **51 functions** differ from the original
 
 A failure means "the C and the original behaved differently on some random input". It can be a bug in the C, a limit of the test or a bad test setup. **None of these have been analysed yet.** Both PS1 test images (including the one with everything from C) run in DuckStation, but how many of these functions that play reached is unknown.
 
+## Progress (2026-12-01): 15 resolved, 36 left
+
+The tables below still describe the state of `7563136`; remove nothing from them without updating this section. The resolved
+functions pass `difftest.py -m ovl2 -n 1500 --no-sym`; no mutation checks were done. Setups: `tools/difftest_cases/ovl2_misc.py`.
+
+**Bugs of the C code (they affected the PC build too):**
+
+| Function | Bug |
+|---|---|
+| `CleanupBossHelper` | stored the result of `GetBossCounter` instead of `GetBossValue` |
+| `ApplyAreaDamage` | passed 0 instead of the damage to `SetHitReactionSpeeds` for the player |
+| `TestEnemyAttackOnPlayer`, `TestPlayerAttackOnEnemies` | passed no "skip" slot to `FindObjectByBodyCapsules`, so the attacker could be hit |
+| `FindObjectByBodyCapsules` | returned the index of the last capsule, not of the nearest one (selects the hit reaction) |
+| `TestWeaponSwingHit` | the object found by the wall probe (code 5) took no hit; the two hurt sounds were swapped |
+
+**Smaller differences, fixed in the C:** `CollectDoorDirections` (count not truncated), `AddPlayerStatusEffect` and
+`GetShotDamageIndex` (`s16` parameter not extended by the callee), `ScaleDamageByLevelRecord` (read the record on a path that
+does not).
+
+**Test only, the C was right:** `ApplyHit`, `ComputeDamageFalloff` (division by zero), `FindByteInBuffer` (endless loop for
+counts above 127), `CopyParticleColour`, `EmptyDebugFunc3` (the asm falls through into the next symbol).
+
 Reproduce (WSL), with 60 random cases and seed 1 as here:
 
 ```

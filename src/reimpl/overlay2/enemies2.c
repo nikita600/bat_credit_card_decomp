@@ -432,8 +432,8 @@ u32 EndEnemyAttackReady(Fsm *f, EnemyObj *o)
 
 // 0x800C74F4
 /* Marks the cleanup of the boss helper: when `o` is the object BossObject points to (GetBossObject) and the counter BossCounter
- * is 1 it resets the three globals and EnemyCounter to -1 and returns 1; otherwise it stores the counter into halfword 0x1A of `o`
- * when it is positive. Returns 0 in all other cases. */
+ * is 1 it resets the three globals and EnemyCounter to -1 and returns 1; otherwise it stores GetBossValue() into halfword 0x1A of
+ * `o` when it is positive. Returns 0 in all other cases. */
 u32 CleanupBossHelper(void *unused, EnemyObj *o)
 {
     u32 r;
@@ -449,7 +449,7 @@ u32 CleanupBossHelper(void *unused, EnemyObj *o)
         EnemyCounter = -1;
         return 1;
     }
-    GetBossValue();
+    r = GetBossValue();
     if ((s16)r > 0) {
         o->velY = r;
     }

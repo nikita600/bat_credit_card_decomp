@@ -334,17 +334,16 @@ u32 ScaleDamageByLevelRecord(Fsm *slot, u32 mode_, u32 amount_)
     u32 mode = mode_ & 0xFF;
     u32 amount = amount_ & 0xFFFF;
     EnemyRec *rec = (((EnemyObj *)slot->obj)->data);
-    EnemyLevelRec *lvl = ENEMY_LEVEL_REC(rec->type);
     s32 pct;
     s32 prod;
     s32 r;
 
     if (mode == 0) {
-        pct = lvl->dmgPct[0];
+        pct = ENEMY_LEVEL_REC(rec->type)->dmgPct[0];
     } else if (mode == 1) {
-        pct = lvl->dmgPct[1];
+        pct = ENEMY_LEVEL_REC(rec->type)->dmgPct[1];
     } else if (mode == 2) {
-        pct = lvl->dmgPct[2];
+        pct = ENEMY_LEVEL_REC(rec->type)->dmgPct[2];
     } else {
         pct = 0;
     }

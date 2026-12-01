@@ -251,11 +251,11 @@ void SteerHomingProjectile(FxObj *p, Fsm *s)
 // 0x800BA4CC
 /* Calls AddStatusEffect (step 1) for the id x with the flag word and the counter byte block (+0x28 / +0x38) of the player record
  * (field 0x64 of the current scene object block). */
-void AddPlayerStatusEffect(s16 x)
+void AddPlayerStatusEffect(int x_)
 {
     ActorDef *rec = ((Actor *)CurrentScene[0]->obj)->def;
 
-    AddStatusEffect(1, x, &rec->flagsA, rec->cnt38);
+    AddStatusEffect(1, (s16)x_, &rec->flagsA, rec->cnt38);
 }
 
 // 0x800BA50C

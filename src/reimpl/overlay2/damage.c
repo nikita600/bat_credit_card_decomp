@@ -222,7 +222,7 @@ int ApplyAreaDamage(FileSlot *vs, u8 *vo_, int radius, u32 dmg, int z)
             dm = ComputeDamageFalloff(dmg & 0xFFFF, radius, d) & 0xFFFF;
             ApplyHit(pl, NULL, dm, (z & 0x10000000) ? 0xC : 0xE);
             count++;
-            SetHitReactionSpeeds((Actor *)vo, pl, NULL, -1, 0, 0xE);
+            SetHitReactionSpeeds((Actor *)vo, pl, NULL, -1, dm, 0xE);
         }
     }
     return (s16)count;
@@ -409,8 +409,8 @@ void *FindObjectInBox(void *pos_, void *list, int kind_, u32 margin_)
 
 // 0x800C9A64
 /* Finds the object of class `cls` (0x100 or 0x500) in the list `list` (not `skip`) whose body capsules (six 16 byte sphere records at
- * +0x1158 of its record) are nearest to the point `pos` (GetDistance3D, nearer than 0x100). *outIdx receives the index of the last
- * capsule tested and *outHit 1 when the nearest capsule's bit (1 << (index + 6)) is set in the record halfword 0x11B8, else 0.
+ * +0x1158 of its record) are nearest to the point `pos` (GetDistance3D, nearer than 0x100). *outIdx receives the index of the nearest
+ * capsule (0 when none) and *outHit 1 when the nearest capsule's bit (1 << (index + 6)) is set in the record halfword 0x11B8, else 0.
  * Returns the object. */
 FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *outIdx, FileSlot *skip, u16 *outHit)
 {
@@ -446,8 +446,8 @@ FileSlot *FindObjectByBodyCapsules(const Vec3 *pos, void *list, u32 cls, u16 *ou
                     u32 bit = 1u << (i + 6);
 
                     d = GetDistance3D((const s32 *)pos, (const s32 *)&s1->pt[6 + i], vec);
-                    fp = i;
                     if (d < best) {
+                        fp = i;
                         bestn = node;
                         best = d;
                         if (s1->eventBits & bit) {
@@ -511,6 +511,9 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                     if (swing != 0) {
                         TestProbeAtPositionSimple(&mo, (Actor *)slot, s1, 2);
                         code = mo.h0;
+                        if (code == 5) {
+                            s3 = (Fsm *)mo.obstacle;      /* the object the probe ran into takes the hit */
+                        }
                         if (!(o->stateFlags & 0x100000) && code != 0) {
                             CreateEffectEmitter(s1, 0xB);
                             PlayRandomSoundOfThree((u8 *)wpn);
@@ -518,7 +521,8 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                         }
                         idx = 6;
                     }
-                } else {
+                }
+                if (s3 != NULL) {
                     cls = s3->flags & 0xFF00;
                     if (cls == 0x500 && (u16)IsEnemyDeadOrMissing(s3) == 1) {
                         return NULL;
@@ -536,7 +540,7 @@ FileSlot *TestWeaponSwingHit(Actor *o, FileSlot *slot, Actor *wpn)
                             s4->stateFlags = s4->stateFlags | 0x100000;
                             PLAY_SOUND_FROM(s4, 0xC);
                         } else {
-                            PLAY_SOUND_FROM(s4, (GetRandomNumber() & 1) ? 9 : 8);
+                            PLAY_SOUND_FROM(s4, (GetRandomNumber() & 1) ? 8 : 9);
                         }
                     } else {
                         hit = 1;
@@ -594,7 +598,7 @@ FileSlot *TestEnemyAttackOnPlayer(EnemyObj *slot, FileSlot *src, u8 *wpn)
         bit = 1u << i;
         if (s4->eventBits & bit) {
             s3 = &s4->pt[i];
-            s2 = FindObjectByBodyCapsules(s3, GameSlotQueue[0], 0x100, &idx, NULL, &hit);
+            s2 = FindObjectByBodyCapsules(s3, GameSlotQueue[0], 0x100, &idx, src, &hit);
             if (s2 != NULL) {
                 if ((u16)HasZeroKindLimit(s2) != 0) {
                     i++;
@@ -638,7 +642,7 @@ FileSlot *TestPlayerAttackOnEnemies(EnemyObj *slot, FileSlot *src, u8 *wpn)
     for (i = 0; i < 6; i++) {
         bit = 1u << i;
         if (o->eventBits & bit) {
-            s0 = FindObjectByBodyCapsules(&o->pt[i], ObjectQueue, 0x500, &idx, NULL, &hit);
+            s0 = FindObjectByBodyCapsules(&o->pt[i], ObjectQueue, 0x500, &idx, src, &hit);
             if (s0 != NULL) {
                 if ((s0->flags & 0xFF00) == 0x500 && (u16)IsEnemyDeadOrMissing(s0) == 1) {
                     return NULL;

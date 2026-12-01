@@ -1152,9 +1152,9 @@ int ScriptSetGameFlag(const ScriptCmd *cmd, Fsm *f)
 
 // 0x800B84F8
 /* Halfword 0 of the 40 byte record idx of the table ShotDamageRecords. */
-s16 GetShotDamageIndex(s16 idx)
+s16 GetShotDamageIndex(int idx_)
 {
-    return ProjectileKinds[idx].damageIndex;
+    return ProjectileKinds[(s16)idx_].damageIndex;
 }
 
 // 0x800B8520
