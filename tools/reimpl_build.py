@@ -29,8 +29,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from modules import Module
 
 CROSS = 'mipsel-linux-gnu-'
+# -G0: no $gp relative addressing. The C code also runs inside interrupt callbacks, where $gp belongs to whatever was
+# interrupted (with -G8 the pad read as all buttons held); difftest cannot see that, it always sets $gp correctly.
 CFLAGS = ['-EL', '-march=r3000', '-mabi=32', '-mfp32', '-msoft-float', '-mno-abicalls', '-fno-pic',
-          '-G8', '-Os', '-fno-move-loop-invariants', '-DPLATFORM_PS1', '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-ffunction-sections',
+          '-G0', '-Os', '-fno-move-loop-invariants', '-DPLATFORM_PS1', '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-ffunction-sections',
           '-fno-asynchronous-unwind-tables', '-fno-unwind-tables', '-mno-check-zero-division',
           '-Wall', '-Wextra', '-Wno-unused-parameter', '-Iinclude']
 OVF_BASE = 0x80180000          # overflow area for functions larger than their slot (free RAM in the emulator test)

@@ -142,8 +142,9 @@ What the port had changed for the PS1 build:
 Bugs of the C code found on the way, on PC too: `RunActorCommandQueue` played sounds at the wrong object;
 `ConfirmItemChosen` asked the wrong card function.
 
-Next: set `-G0` in `tools/reimpl_build.py` (still `-G8`), build a disc image and try it in DuckStation; then the 51 older
-failures.
+The build now uses `-G0` (same 51 failures, no new ones). Two test images wait for a DuckStation run (digital pad), in
+`build/ps1-test/`: `a-all-c` (everything from C) and `b-original-render` (the never verified render / GTE functions put back).
+Next: that test, then the 51 older failures.
 
 ## The plan
 
