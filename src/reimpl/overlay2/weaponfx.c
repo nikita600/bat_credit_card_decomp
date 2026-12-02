@@ -254,7 +254,7 @@ int MuzzleFlashState(Fsm *f)
         sv[2] = FLD16(tbl, i * 8 + 4);
         if (s7->w3C != 0) {
             z = ((ModelEntry *)s4->model)->bound[2];
-            sv[2] = sv[2] + z / 3;
+            sv[2] = sv[2] + z / 6;
         }
         s0 = s2;
         if (s2 != NULL) {
