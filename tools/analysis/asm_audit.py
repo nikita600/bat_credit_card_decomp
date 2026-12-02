@@ -300,6 +300,8 @@ def main():
             for off, ty, text in relocs:
                 i = (off - start) // 4
                 if i < len(mine) and mine[i] >> 26 != 15:             # the low half carries the whole address
+                    if text == '.text' and mine[i] >> 26 in (2, 3):     # a jal inside the file: the offset is in the word
+                        text = '.text+%d' % ((mine[i] & 0x3FFFFFF) << 2)
                     reloc_at[i] = N.resolve(text, funcs)
             fm = fingerprint(mine, _Reloc(reloc_at, {(off - start) // 4 for off, _, _ in relocs}))
             diff = differences(fm, fingerprint(theirs, None), N)
