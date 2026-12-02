@@ -301,7 +301,6 @@ int MuzzleFlashState(Fsm *f)
             }
             if (s0 != NULL) {
                 if (s1p == NULL) {
-                    s0->velX = 0;
                     s0->b28 = 0;
                 } else {
                     u32 c;

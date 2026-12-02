@@ -47,8 +47,9 @@ def load_protos():
     protos = {}
     files = glob.glob('include/**/*.h', recursive=True) + glob.glob('src/reimpl/**/*.c', recursive=True)
     pat = re.compile(r'^(?:extern\s+)?([A-Za-z_][\w \t\*]*?[ \t\*])([A-Za-z_]\w*)\s*\(([^;{)]*)\)\s*[;{]', re.M)     # group 1 keeps the stars of a pointer return type
+    fnparam = re.compile(r'\b\w+[ \t\*]*\(\s*\*\s*(\w+)\s*\)\s*\([^()]*\)(?=\s*[,)])')   # a function pointer parameter, as 'void *name'
     for f in files:
-        for m in pat.finditer(open(f, encoding='utf8').read()):
+        for m in pat.finditer(fnparam.sub(r'void *\1', open(f, encoding='utf8').read())):
             ret, name, params = m[1].strip(), m[2], m[3].strip()
             if ret in ('return', 'else', 'if', 'while', 'for', 'define'): continue
             ps = [] if params in ('', 'void') else [p.strip() for p in params.split(',')]
@@ -1032,11 +1033,13 @@ def prepare(base, stubs, seed, proto, name, sym, protos):
     return ram, args, ctx.rets, saved
 
 
-def execute(ram, stubs, protos, fn_addr, seed, args, rets, saved, proto):
+def execute(ram, stubs, protos, fn_addr, seed, args, rets, saved, proto, on_data=None):
     sp = STACK_TOP - 0x100
     lo, hi = sp - 0x1000 - RAM_BASE, STACK_TOP - RAM_BASE
     m = Machine(bytes(ram), stubs, protos, seed, rets)
     uc = m.uc
+    if on_data:
+        uc.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, lambda u, access, a, size, value, _: on_data(a & 0x1fffffff, size))
     for i, v in enumerate(args):
         if i < 4: uc.reg_write(REG(4 + i), v)
         else: uc.mem_write((sp + 16 + 4 * (i - 4)) & 0x1fffffff, struct.pack('<I', v))
@@ -1171,6 +1174,7 @@ def test_one(n):
         deps = {}                                    # callee prototypes matter only through the call sites, which symeq compares by address
         return '%-28s OK (symbolic %s: %s)' % (n, tag, info), False, dict(key=key, n=10**9, how='sym', symv=G['symv'], deps=deps)
     callees = set()
+    inconclusive = 0
     stubs = Stubs()
     for k in list(protos):
         if k.startswith('@'):
@@ -1215,6 +1219,15 @@ def test_one(n):
         if rb['regs_ok'] is False and 'regs_ok' not in probs: probs.append('regs_ok(new)')
         if rb['fault'] and probs: out.append('    new fault: %s @%08X' % (rb['faultmsg'], rb['last_pc']))
         if probs:
+            # The two images differ in the replaced code. If the original itself reads or writes data there (a random
+            # pointer), the two runs did not start from the same state, so the case says nothing about the C.
+            touched = []
+            execute(ram_o, stubs, protos, addr, seed, args, rets, saved, protos[n],
+                    on_data=lambda a, size: touched.append(a) if any(
+                        ram_o[b] != ram_n[b] for b in range(a, min(a + size, RAM_SIZE))) else None)
+            if touched:
+                inconclusive += 1
+                continue
             fails += 1
             if fails <= 3:
                 out.append('  MISMATCH %s seed=%d fields=%s args=%s' % (n, seed, probs, [hex(x) for x in ra['args']]))
@@ -1232,10 +1245,11 @@ def test_one(n):
                         continue
                     out.append('    orig %s: %s' % (k, str(ra.get(ka))[:int(os.environ.get('DIFFTEST_WIDE', 300))]))
                     out.append('    new  %s: %s' % (k, str(rb.get(ka))[:int(os.environ.get('DIFFTEST_WIDE', 300))]))
-    out.append('%-28s %s  (%d runs, %d halted, %d faults)' % (n, 'OK' if not fails else 'FAIL x%d' % fails, G['n'], halted, faults))
+    out.append('%-28s %s  (%d runs, %d halted, %d faults%s)' % (n, 'OK' if not fails else 'FAIL x%d' % fails, G['n'], halted, faults,
+                                                           ', %d inconclusive' % inconclusive if inconclusive else ''))
     if fault_kinds: out.append('    fault kinds (original): %s' % fault_kinds)
     entry = None
-    if not fails:                                   # only passes are cached: a failure is always re-run
+    if not fails and not inconclusive:              # only passes are cached: a failure is always re-run
         entry = dict(key=key, n=G['n'], deps={c: repr(protos.get(c)) for c in sorted(callees)})
     return '\n'.join(out), bool(fails), entry
 

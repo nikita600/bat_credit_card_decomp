@@ -5,7 +5,9 @@ Merged into SETUPS / STACK_ARGS by tools/difftest_cases/registry.py.
 # uninitialised out buffers on the caller's stack
 STACK_ARGS = {'GetDistance3D': {2: 0}, 'FindObjectByBodyCapsules': {3: 0, 5: 0}, 'TestProbeAtPositionSimple': {0: 0},
               'DrawScreenQuad': {5: 3}, 'SetParticleColour': {0: 4}, 'GetPlayerModelTables': {1: 0, 2: 0, 3: 0},
-              'StepBouncingObject': {3: 0}}
+              'StepBouncingObject': {3: 0},
+              # the two input vectors (they may start with a zero byte, so not as C strings) and the uninitialised output
+              'GetSVectorDistance': {0: 6, 1: 6, 2: 0}}
 
 
 def find_byte(ctx):
@@ -699,7 +701,34 @@ def bouncing(ctx):
     ctx.rets['AllocActorParticle'] = lambda m: 0
 
 
-SETUPS = {'ovl2:FindByteInBuffer': find_byte, 'ovl2:ComputeDamageFalloff': falloff,
+def spawn_pickups(ctx):
+    """SpawnPiecePickups: a random pickup count of thousands only runs both versions into the instruction limit."""
+    piece, level, header = ctx.hscratch(0x240), ctx.hscratch(0x10), ctx.hscratch(0x60)
+    ctx.w32(piece + 0x228, level)
+    ctx.w32(level + 4, header)
+    ctx.w16(header + 0x5A, ctx.rng.choice([0, 1, 2, 5, 40, -1, -0x8000]))
+    ctx.args[0] = piece
+
+
+def activity_add(ctx):
+    """ScriptEnemyActivityAdd: aligned records; the original reads the record slot before it knows that it needs it."""
+    rng = ctx.rng
+    cmd, f, sc = ctx.hscratch(8), ctx.hscratch(0x40), ctx.hscratch(0x20)
+    world, enemies, slot = ctx.hscratch(0x240), ctx.hscratch(36 * 8), ctx.hscratch(0x40)
+    for i in range(8):
+        ctx.w32(enemies + 36 * i, rng.choice([0, slot]))
+        ctx.w8(enemies + 36 * i + 9, rng.choice([0, 1, 0x7E, 0x7F, 0x80, 0x81, 0xFF]))
+    ctx.w8(cmd + 1, rng.randrange(8))
+    ctx.w8(cmd + 2, rng.choice([0, 1, 2, 0x7F, 0x80, 0xFF]))
+    ctx.w32(world + 0x238, enemies)
+    ctx.w32(sc + 0x10, world)
+    ctx.w32(f + 0x38, sc)
+    ctx.args[0], ctx.args[1] = cmd, f
+    ctx.rets['EnemyRecordExists'] = lambda m: m.rng.choice([0, 1, 1, 1])
+
+
+SETUPS = {'ovl2:SpawnPiecePickups': spawn_pickups, 'ovl2:ScriptEnemyActivityAdd': activity_add,
+          'ovl2:FindByteInBuffer': find_byte, 'ovl2:ComputeDamageFalloff': falloff,
           'ovl2:GetShotDamageIndex': shot_index,
           'ovl2:ApplyHit': apply_hit, 'ovl2:FindObjectByBodyCapsules': body_capsules,
           'ovl2:TestEnemyAttackOnPlayer': attack_test, 'ovl2:TestPlayerAttackOnEnemies': attack_test,
