@@ -11,9 +11,9 @@ To mark functions as tested, edit `config/verification/port_verified.txt` (`@<c 
 
 | | functions | bytes |
 |---|---:|---:|
-| verified | 1533 | 382092 |
-| converted, untested | 381 | 113012 |
-| todo | 0 | 0 |
+| verified | 1558 | 390592 |
+| converted, untested | 353 | 100604 |
+| todo | 9 | 3900 |
 
 ## Converted C files (`src/reimpl/`)
 
@@ -41,7 +41,6 @@ To mark functions as tested, edit `config/verification/port_verified.txt` (`@<c 
 | enemyqueries | converted | 21 | 0 | ClampEnemyCounter, FindNearestOtherEnemy, GetEnemyActivityFlag, GetEnemyCounter, GetEnemyRecordValue, GetSlotObjectFlag5A ... (21) |
 | enemyscript | converted | 11 | 0 | EnemyRecordExists, InitRingEntries, InitRingEntry, ScriptBranchEnemyTest, ScriptEnemyActivityAdd, ScriptEnemyActivitySet ... (11) |
 | events | verified | 33 | 33 |  |
-| fileio | verified | 1 | 1 |  |
 | fileiocd | verified | 9 | 9 |  |
 | font | verified | 21 | 21 |  |
 | frontend | verified | 68 | 68 |  |
@@ -61,9 +60,9 @@ To mark functions as tested, edit `config/verification/port_verified.txt` (`@<c 
 | menus | verified | 18 | 18 |  |
 | misc | verified | 4 | 4 |  |
 | mission | partial | 21 | 8 | CopyGameProgress, DrawGameStateDebugLine, IsInMissionProgressWindow, ResetGameProgress, ResetLevelMissionVars, ScriptEnterState7 ... (13) |
-| mocap | partial | 52 | 50 | BlendMatrices, MultiplyMatricesGte |
+| mocap | verified | 52 | 52 |  |
 | models | verified | 27 | 27 |  |
-| movie | verified | 15 | 15 |  |
+| movie | verified | 14 | 14 |  |
 | music | verified | 30 | 30 |  |
 | music_sm | verified | 25 | 25 |  |
 | nostalga | verified | 14 | 14 |  |
@@ -79,17 +78,17 @@ To mark functions as tested, edit `config/verification/port_verified.txt` (`@<c 
 | pickups | converted | 24 | 0 | AddStatusEffect, ApplyHitRecord, ApplyPickupToPlayer, ClampObjectHeight, CreatePickupObject, FallingPickupState ... (24) |
 | plasma2 | partial | 15 | 14 | AverageColourBytes |
 | player | verified | 153 | 153 |  |
-| prims | partial | 17 | 15 | DrawPerspectiveSprite, DrawRotatedTexturedQuad |
+| prims | verified | 17 | 17 |  |
 | progress | converted | 8 | 0 | DrawMapEffects, DrawScrollingBackground, DrawSkyScenery, IsNoButtonHeld, LoadGameProgress, SaveGameProgress ... (8) |
 | psx | verified | 13 | 13 |  |
-| render | partial | 25 | 1 | AdvancePrimPointer, ClassifyScreenPoint, DispatchSubdivision, FillPolyTextureCoords, GetMinMaxZ, GetPolyUv ... (24) |
+| render | partial | 25 | 24 | DispatchSubdivision |
 | saveload | verified | 36 | 36 |  |
 | screenfx | verified | 18 | 18 |  |
 | script | partial | 55 | 1 | ClearScriptFlags, ClearScriptVars, CompareScriptValues, GetLevelMissionState, JumpToScriptLine, ResolveAnimPower ... (54) |
 | sfx | verified | 8 | 8 |  |
-| skin | converted | 1 | 0 | SkinMocapVertices |
+| skin | verified | 1 | 1 |  |
 | slots | verified | 19 | 19 |  |
-| soundreq | verified | 24 | 24 |  |
+| soundreq | verified | 23 | 23 |  |
 | spu | verified | 17 | 17 |  |
 | strings | verified | 22 | 22 |  |
 | stub | verified | 2 | 2 |  |
@@ -105,14 +104,14 @@ To mark functions as tested, edit `config/verification/port_verified.txt` (`@<c 
 
 | module | ported | total | todo funcs | todo bytes | done |
 |---|---:|---:|---:|---:|---:|
-| main | 761 | 761 | 0 | 0 | 100.0% |
+| main | 758 | 761 | 3 | 1328 | 99.6% |
 | ovl1 | 90 | 90 | 0 | 0 | 100.0% |
-| ovl2 | 938 | 938 | 0 | 0 | 100.0% |
+| ovl2 | 938 | 944 | 6 | 2572 | 99.4% |
 | ovl3 | 2 | 2 | 0 | 0 | 100.0% |
 | ovl4 | 14 | 14 | 0 | 0 | 100.0% |
 | ovl5 | 73 | 73 | 0 | 0 | 100.0% |
 | ovl6 | 36 | 36 | 0 | 0 | 100.0% |
-| **all** | 1914 | 1914 | 0 | 0 | 100.0% |
+| **all** | 1911 | 1920 | 9 | 3900 | 99.5% |
 
 ## Remaining work (asm source files)
 
@@ -139,7 +138,7 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | main | core_actorrec | 12 | 12 | 0 | 0 | 100.0% |
 | main | core_effects | 13 | 13 | 0 | 0 | 100.0% |
 | main | core_models | 27 | 27 | 0 | 0 | 100.0% |
-| main | core_fileio | 1 | 1 | 0 | 0 | 100.0% |
+| main | core_fileio | 0 | 1 | 1 | 384 | 0.0% |
 | main | core_textures | 18 | 18 | 0 | 0 | 100.0% |
 | main | core_font | 21 | 21 | 0 | 0 | 100.0% |
 | main | core_menus | 18 | 18 | 0 | 0 | 100.0% |
@@ -147,13 +146,13 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | main | core_sfx | 8 | 8 | 0 | 0 | 100.0% |
 | main | core_music_sm | 25 | 25 | 0 | 0 | 100.0% |
 | main | core_channels | 16 | 16 | 0 | 0 | 100.0% |
-| main | core_soundreq | 24 | 24 | 0 | 0 | 100.0% |
+| main | core_soundreq | 23 | 24 | 1 | 128 | 95.8% |
 | main | core_cdaudio | 26 | 26 | 0 | 0 | 100.0% |
 | main | core_pad | 21 | 21 | 0 | 0 | 100.0% |
 | main | core_music | 30 | 30 | 0 | 0 | 100.0% |
 | main | core_ilist | 3 | 3 | 0 | 0 | 100.0% |
 | main | core_screenfx | 18 | 18 | 0 | 0 | 100.0% |
-| main | core_movie | 15 | 15 | 0 | 0 | 100.0% |
+| main | core_movie | 14 | 15 | 1 | 816 | 93.3% |
 | main | core_loadscr | 5 | 5 | 0 | 0 | 100.0% |
 | main | core_overlay | 1 | 1 | 0 | 0 | 100.0% |
 | main | core_debug | 19 | 19 | 0 | 0 | 100.0% |
@@ -169,7 +168,7 @@ One row per asm source file, in address order (todo funcs = 0 means the file is 
 | ovl1 | ovl1_frontend | 68 | 68 | 0 | 0 | 100.0% |
 | ovl1 | ovl1_logos | 7 | 7 | 0 | 0 | 100.0% |
 | ovl1 | ovl1_plasma2 | 15 | 15 | 0 | 0 | 100.0% |
-| ovl2 | ovl2_player | 153 | 153 | 0 | 0 | 100.0% |
+| ovl2 | ovl2_player | 153 | 159 | 6 | 2572 | 96.2% |
 | ovl2 | ovl2_hud | 30 | 30 | 0 | 0 | 100.0% |
 | ovl2 | ovl2_gadgetmenu | 50 | 50 | 0 | 0 | 100.0% |
 | ovl2 | ovl2_script | 55 | 55 | 0 | 0 | 100.0% |

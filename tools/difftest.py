@@ -17,17 +17,19 @@ Overlays (-m ovl1 ... ovl6, after `make reimpl-ovlN`): the RAM holds the origina
 base on top; the function under test comes from the overlay image (build/ovlN.bin or build/ovlN_reimpl.bin), every
 other function (EXE and overlay) is stubbed. The random data area stops below an overlay that is loaded inside it.
 """
-import argparse, glob, hashlib, inspect, json, multiprocessing, os, random, re, struct, subprocess, sys
+import argparse, ctypes, glob, hashlib, inspect, json, multiprocessing, os, random, re, struct, subprocess, sys
 from unicorn import *
 from unicorn.mips_const import *
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from difftest_cases.registry import SETUPS, STACK_ARGS, DEEP_ARGS
+from difftest_cases.registry import SETUPS, STACK_ARGS, DEEP_ARGS, DEEP_STACK, REAL_FOR
+import difftest_gte
 from modules import Module, MAIN_BASE, MAIN_HDR
 
 BASE, HDR = MAIN_BASE, MAIN_HDR                # of the module under test, see set_module()
 MOD = None
 RAM_BASE, RAM_SIZE = 0x80000000, 0x200000
+SCRATCH = 0x1F800000                            # the 1 KB scratchpad (mapped as one page)
 SENTINEL = 0x80010000
 GP = 0x80069D58
 STACK_TOP = 0x801F0000
@@ -825,12 +827,24 @@ class Stubs(dict):
 
 
 class Machine:
-    def __init__(self, ram_init, stubs, protos, seed, rets=None):
+    def __init__(self, ram_init, stubs, protos, seed, rets=None, cop2=None):
         """ram_init must already contain the stubs (see build_base)."""
         self.rets = rets or {}
         self.uc = Uc(UC_ARCH_MIPS, UC_MODE_MIPS32 + UC_MODE_LITTLE_ENDIAN)
-        self.uc.mem_map(0, RAM_SIZE)
-        self.uc.mem_write(0, ram_init)
+        self.gte = difftest_gte.Gte(self, cop2, seed) if cop2 else None
+        if self.gte:
+            # memory of our own, so the GTE can write it without the Unicorn API, with a hole for its MMIO region
+            self.ram = (ctypes.c_ubyte * RAM_SIZE).from_buffer_copy(ram_init)
+            self.scratch = (ctypes.c_ubyte * 0x1000)()
+            lo, hi = difftest_gte.MAGIC_LO, difftest_gte.MAGIC_HI
+            self.uc.mem_map_ptr(0, lo, UC_PROT_ALL, ctypes.addressof(self.ram))
+            self.uc.mem_map_ptr(hi, RAM_SIZE - hi, UC_PROT_ALL, ctypes.addressof(self.ram) + hi)
+            self.uc.mem_map_ptr(SCRATCH, 0x1000, UC_PROT_ALL, ctypes.addressof(self.scratch))
+            self.uc.mmio_map(lo, hi - lo, self.gte.read, None, self.gte.write, None)
+        else:
+            self.uc.mem_map(0, RAM_SIZE)
+            self.uc.mem_write(0, ram_init)
+            self.uc.mem_map(SCRATCH, 0x1000)
         self.trace, self.halted, self.fault = [], False, None
         self.stubs, self.protos = stubs, protos
         self.rng = random.Random(seed ^ 0x5eed)
@@ -868,12 +882,15 @@ class Machine:
             if callable(n): return ('stk', n(uc, v))      # content decided by a function of the memory
             segs = n if isinstance(n, list) else [n if isinstance(n, tuple) else (0, n)]    # (skip, count) pieces that are meaningful
             return ('stk', b''.join(bytes(uc.mem_read((v + sk) & 0x1fffffff, c)) for sk, c in segs))
-        args = [stack_arg(i, v) if STACK_LO <= v < STACK_TOP else v for i, v in enumerate(args)]
-        for i, n in DEEP_ARGS.get(name, {}).items():      # a block of memory behind a pointer into game data, compared at the call
+        deep = DEEP_ARGS.get(name, {})
+        args = [stack_arg(i, v) if STACK_LO <= v < STACK_TOP and not (name in DEEP_STACK and i in deep) else v for i, v in enumerate(args)]
+        for i, n in deep.items():      # a block of memory behind a pointer into game data (DEEP_STACK: or a local), compared at the call
             if i < len(args) and isinstance(args[i], int):
                 try: args[i] = ('mem', bytes(uc.mem_read(args[i] & 0x1fffffff, n)))
                 except UcError: pass
         self.trace.append((name, tuple(args)))
+        if self.gte and name in self.rets.get('@gte_calls', ()):      # a stub that would read the GTE: rotation and translation
+            self.trace.append(('gte', self.gte.state()[32:40]))
         if name in NATIVE:
             NATIVE[name](self, raw)
             return
@@ -1033,13 +1050,38 @@ def prepare(base, stubs, seed, proto, name, sym, protos):
     return ram, args, ctx.rets, saved
 
 
-def execute(ram, stubs, protos, fn_addr, seed, args, rets, saved, proto, on_data=None):
+def differing_runs(a, b, ranges):
+    """The exact [start, end) runs of bytes that differ between the two RAM images inside `ranges`."""
+    runs = []
+    for st, en in ranges:
+        i = st
+        while i < en:
+            if a[i] == b[i]:
+                i += 1
+                continue
+            j = i + 1
+            while j < en and a[j] != b[j]: j += 1
+            runs.append((i, j))
+            i = j
+    return runs
+
+
+def execute(ram, stubs, protos, fn_addr, seed, args, rets, saved, proto, on_data=None, cop2=None):
     sp = STACK_TOP - 0x100
     lo, hi = sp - 0x1000 - RAM_BASE, STACK_TOP - RAM_BASE
-    m = Machine(bytes(ram), stubs, protos, seed, rets)
+    m = Machine(bytes(ram), stubs, protos, seed, rets, cop2)
     uc = m.uc
     if on_data:
-        uc.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, lambda u, access, a, size, value, _: on_data(a & 0x1fffffff, size))
+        # A memory hook that fires on a store in a branch delay slot makes Unicorn run the first instruction of the branch
+        # target twice. So hook only the ranges that differ, and stop the run at the first access (on_data's answer is final).
+        spans, fn = on_data
+
+        def hit(u, access, a, size, value, _):
+            fn(a & 0x1fffffff, size)
+            u.emu_stop()
+        for st, en in spans:
+            for seg in (0, 0x80000000):
+                uc.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, hit, begin=seg + st, end=seg + en - 1)
     for i, v in enumerate(args):
         if i < 4: uc.reg_write(REG(4 + i), v)
         else: uc.mem_write((sp + 16 + 4 * (i - 4)) & 0x1fffffff, struct.pack('<I', v))
@@ -1053,7 +1095,7 @@ def execute(ram, stubs, protos, fn_addr, seed, args, rets, saved, proto, on_data
     except UcError as e:
         m.fault = str(e)
         m.last_pc = uc.reg_read(UC_MIPS_REG_PC)
-    after = bytes(uc.mem_read(0, RAM_SIZE))
+    after = bytes(m.ram) if m.gte else bytes(uc.mem_read(0, RAM_SIZE))
     diff = {}
     CH = 65536
     for c in range(0, RAM_SIZE, CH):
@@ -1062,6 +1104,9 @@ def execute(ram, stubs, protos, fn_addr, seed, args, rets, saved, proto, on_data
             if before[off:off + 4096] != after[off:off + 4096]:
                 for i in range(off, off + 4096):
                     if before[i] != after[i] and not (lo <= i < hi): diff[RAM_BASE + i] = after[i]
+    for a, n in rets.get('@ignore', []):      # '@ignore': working memory that only one of the two writes
+        for i in range(a, a + n):
+            diff.pop(i, None)
     # '@stack_words': words that receive the address of a local; the two compilers place it differently in their frames
     for a in rets.get('@stack_words', []):
         if RAM_BASE <= a < RAM_BASE + RAM_SIZE - 4 and lo <= struct.unpack_from('<I', after, a - RAM_BASE)[0] - RAM_BASE < hi:
@@ -1071,7 +1116,8 @@ def execute(ram, stubs, protos, fn_addr, seed, args, rets, saved, proto, on_data
     rmask = MASK.get(proto[0], 0xffffffff)
     result = None if proto[0] == 'void' or m.halted or m.fault else m.reg(2) & rmask
     return dict(faultmsg=m.fault, last_pc=getattr(m, 'last_pc', 0), args=args, ret=result, trace=m.trace, halted=m.halted, fault=bool(m.fault), diff=diff, regs=keep,
-                regs_ok=keep == tuple(saved[:8] + [saved[8], sp, saved[9]]) or m.halted or bool(m.fault))
+                regs_ok=keep == tuple(saved[:8] + [saved[8], sp, saved[9]]) or m.halted or bool(m.fault),
+                gte=m.gte.state() if m.gte and not m.fault else None)
 
 
 G = {}      # shared with the worker processes (set before they are forked)
@@ -1079,8 +1125,13 @@ G = {}      # shared with the worker processes (set before they are forked)
 
 # Functions that cannot be compared with a plain call: they run on registers the original passes in non-ABI ways
 # (the render core of text_a1.c keeps its state in s0..s7 and calls handlers through a table).
-NOT_TESTABLE = {'RenderPolyCommands': 'render state in s0..s7, handlers through a table',
-                'AdvancePrimPointer': 'takes the render context in s1'}
+_INNER = 'internal helper of the render core with its own register convention: runs for real under RenderPolyCommands'
+NOT_TESTABLE = {n: _INNER for n in (
+    'AdvancePrimPointer', 'LinkPrimToOt', 'GetMinMaxZ', 'SubdivideClosePrimitive', 'ClassifyScreenPoint', 'IsQuadOffScreen',
+    'LoadTriangleVertices', 'GetPolyUv', 'FillPolyTextureCoords', 'SetDrawAreaFromRecord', 'RenderPolyHandler', 'RenderPolyHandlerTextured', 'RenderPolyHandler2',
+    'RenderPolyHandlerUvOffset', 'RenderPolyHandlerQuad', 'RenderPolyHandlerColourIndexed', 'RenderPolyHandlerSubdivided',
+    'RenderPolyHandlerScrolling')}
+NOT_TESTABLE['DispatchSubdivision'] = 'unused, and takes its arguments in its own registers: not covered'
 
 
 CACHE_FILE = 'build/difftest_cache.json'
@@ -1112,6 +1163,14 @@ def cache_key(n, addr, fsize):
     qn = '%s:%s' % (MOD.name, n)
     try: setup = inspect.getsource(SETUPS[qn] if qn in SETUPS else SETUPS[n]) if (n in SETUPS or qn in SETUPS) else ''
     except (OSError, TypeError): setup = '?'
+    for rn in sorted(REAL_FOR.get(n, ())):
+        ra_ = G['byname'].get(rn)
+        if ra_ is None: continue
+        o2 = (ra_ & 0x1fffffff) + HDR - (BASE - RAM_BASE)
+        sz = max(G['syms'].get(ra_, (rn, 4))[1], 4)
+        info = G['ovf_funcs'].get(rn)
+        parts += [rn, G['orig'][o2:o2 + sz], G['new'][o2:o2 + sz], G['ovf'][info['addr'] - G['ovf_base']:][:info['size']] if info else b'']
+    parts += difftest_gte.source_hash_parts()
     parts += [setup, STACK_ARGS.get(n, ''), repr(G['protos'].get(n)), G['self_hash'], G['s'], MOD.name]
     return _h(*parts)
 
@@ -1169,7 +1228,7 @@ def test_one(n):
     hit = G['cache'].get(n)
     if hit and hit['key'] == key and hit['n'] >= G['n']             and (hit.get('how', 'run') == 'run' or (G['symok'] and hit.get('symv') == G['symv']))             and all(repr(protos.get(c)) == d for c, d in hit['deps'].items()):
         return '%-28s OK (cached: %s)' % (n, 'symbolic' if hit.get('how') == 'sym' else '%d runs' % hit['n']), False, None
-    tag, info = try_symbolic(n, addr, fsize)
+    tag, info = (None, '') if n in REAL_FOR else try_symbolic(n, addr, fsize)
     if tag == 'proved' or (tag == 'bounded' and G['loose_sym']):
         deps = {}                                    # callee prototypes matter only through the call sites, which symeq compares by address
         return '%-28s OK (symbolic %s: %s)' % (n, tag, info), False, dict(key=key, n=10**9, how='sym', symv=G['symv'], deps=deps)
@@ -1180,13 +1239,14 @@ def test_one(n):
         if k.startswith('@'):
             stubs[cb_addr(protos, k[1:])] = k[1:]
             protos[k[1:]] = protos[k]
+    real = set(REAL_FOR.get(n, ()))           # callees that run for real in this test (their COP2 is emulated too)
     for ad, (sn, sz) in syms.items():
-        if ad == addr or sn in ('start',) or sn in REAL_FUNCS: continue
+        if ad == addr or sn in ('start',) or sn in REAL_FUNCS or sn in real: continue
         if sn not in protos:
             continue
         stubs[ad] = sn
     for sn, info in G['ovf_funcs'].items():         # C functions in the overflow area are also called by their overflow address
-        if sn != n and sn in protos and sn not in REAL_FUNCS:
+        if sn != n and sn in protos and sn not in REAL_FUNCS and sn not in real:
             stubs[info['addr']] = sn
     # a stub must have a prototype; calling an unknown function would be an unstubbed real call
     stubs.finish()
@@ -1196,6 +1256,16 @@ def test_one(n):
     ovf_range = [(G['ovf_base'] - RAM_BASE, G['ovf_base'] - RAM_BASE + len(ovf))] if ovf else []
     in_ranges = [ad for ad in stubs if any(st < (ad & 0x1fffffff) + 8 and (ad & 0x1fffffff) < en for st, en in ranges + ovf_range)]     # a stub is 8 bytes
     fails = 0; halted = faults = 0; fault_kinds = {}
+    # the code that really runs in each image: the function and its real callees (and their overflow copies)
+    code_o, code_n = [], []
+    for fn_name in [n] + sorted(REAL_FUNCS | real):
+        a_ = G['byname'].get(fn_name)
+        if a_ is None: continue
+        size = max(syms.get(a_, (fn_name, 4))[1], 4)
+        code_o.append((a_ & 0x1fffffff, (a_ & 0x1fffffff) + size))
+        code_n.append(code_o[-1])
+        info = G['ovf_funcs'].get(fn_name)
+        if info: code_n.append((info['addr'] & 0x1fffffff, (info['addr'] & 0x1fffffff) + info['size']))
     for t in range(G['n']):
         seed = G['s'] * 1000003 + t
         ram_o, args, rets, saved = prepare(base, stubs, seed, protos[n], n, sym, protos)
@@ -1206,8 +1276,11 @@ def test_one(n):
             ram_n[ovf_range[0][0]:ovf_range[0][1]] = ovf
         for ad in in_ranges:
             stubs.install(ram_n, ad)
-        ra = execute(ram_o, stubs, protos, addr, seed, args, rets, saved, protos[n])
-        rb = execute(ram_n, stubs, protos, addr, seed, args, rets, saved, protos[n])
+        run_o, run_n = bytearray(ram_o), bytearray(ram_n)
+        sites_o = difftest_gte.patch(run_o, code_o)
+        sites_n = difftest_gte.patch(run_n, code_n)
+        ra = execute(run_o, stubs, protos, addr, seed, args, rets, saved, protos[n], cop2=sites_o)
+        rb = execute(run_n, stubs, protos, addr, seed, args, rets, saved, protos[n], cop2=sites_n)
         if os.environ.get('DIFFTEST_TRACE') and t < int(os.environ['DIFFTEST_TRACE']):      # what the runs call, to check a setup
             out.append('  trace seed=%d args=%s: %s' % (seed, [hex(x) for x in ra['args']], [c[0] for c in ra['trace']]))
         callees.update(c[0] for c in ra['trace'] if isinstance(c[0], str))
@@ -1215,16 +1288,22 @@ def test_one(n):
         if ra['fault']:
             kk = '%s @%08X' % (ra['faultmsg'][:40], ra['last_pc'])
             fault_kinds[kk] = fault_kinds.get(kk, 0) + 1
-        probs = [k for k in ('ret', 'trace', 'halted', 'fault', 'diff', 'regs_ok') if ra[k] != rb[k]]
+        if rets.get('@no_gte'):          # the C does not use the GTE where the original does: only memory and calls count
+            for r in (ra, rb):
+                r['gte'] = None
+                r['trace'] = [c for c in r['trace'] if c[0] != 'cop2']
+        probs = [k for k in ('ret', 'trace', 'halted', 'fault', 'diff', 'regs_ok', 'gte') if ra[k] != rb[k]]
         if rb['regs_ok'] is False and 'regs_ok' not in probs: probs.append('regs_ok(new)')
         if rb['fault'] and probs: out.append('    new fault: %s @%08X' % (rb['faultmsg'], rb['last_pc']))
         if probs:
             # The two images differ in the replaced code. If the original itself reads or writes data there (a random
             # pointer), the two runs did not start from the same state, so the case says nothing about the C.
+            # Only until the first real failure: after it the function has failed anyway, and the check is slow.
             touched = []
-            execute(ram_o, stubs, protos, addr, seed, args, rets, saved, protos[n],
-                    on_data=lambda a, size: touched.append(a) if any(
-                        ram_o[b] != ram_n[b] for b in range(a, min(a + size, RAM_SIZE))) else None)
+            if not fails:
+                execute(run_o, stubs, protos, addr, seed, args, rets, saved, protos[n], cop2=sites_o,
+                        on_data=(differing_runs(ram_o, ram_n, ranges + ovf_range), lambda a, size: touched.append(a) if any(
+                            ram_o[b] != ram_n[b] for b in range(a, min(a + size, RAM_SIZE))) else None))
             if touched:
                 inconclusive += 1
                 continue
@@ -1242,6 +1321,10 @@ def test_one(n):
                         bad_keys = [x for x in keys if ra['diff'].get(x) != rb['diff'].get(x)][:12]
                         for x in bad_keys:
                             out.append('    mem 0x%08X: orig %s new %s' % (x, ra['diff'].get(x), rb['diff'].get(x)))
+                        continue
+                    if ka == 'gte':
+                        out += ['    gte %s reg %d: orig %08X new %08X' % ('data' if i < 32 else 'ctrl', i % 32, x, y)
+                                for i, (x, y) in enumerate(zip(ra['gte'] or (), rb['gte'] or ())) if x != y][:12]
                         continue
                     out.append('    orig %s: %s' % (k, str(ra.get(ka))[:int(os.environ.get('DIFFTEST_WIDE', 300))]))
                     out.append('    new  %s: %s' % (k, str(rb.get(ka))[:int(os.environ.get('DIFFTEST_WIDE', 300))]))

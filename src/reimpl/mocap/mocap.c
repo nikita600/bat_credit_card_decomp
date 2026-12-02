@@ -792,7 +792,6 @@ int StepActorAnimation(MocapObj *obj)
     return 1;
 }
 
-// UNVERIFIED: not verified by difftest (GTE code, Unicorn has no COP2).
 // 0x800282F0
 /* Interpolates between the matrices `a` and `b` (weight in 1/4096 for b): the nine rotation halfwords (three at a time)
  * and the three translation words are blended with the GTE's gpf / gpl. */
@@ -1383,8 +1382,8 @@ void BuildSymmetricMatrix(int value, const void *extra, Matrix *m)
 }
 
 // 0x80029830
-/* UNVERIFIED: not verified by difftest (the original runs on the GTE and Unicorn has no COP2; this is plain integer
- * arithmetic with the same rounding and saturation, written from the asm).
+/* The original runs on the GTE; this is plain integer arithmetic with the same rounding and saturation (difftest compares
+ * the result, not the GTE registers, which the C leaves alone).
  * out = a * b for two rotation + translation matrices: the rotation is a.rot * b.rot (every column goes through the
  * GTE as IR = (a.rot * v) >> 12, saturated to 16 bits); the translation is a.rot * b.t + a.t. The 32 bit translation
  * of b is split into a 15 bit low part and a high part (both with the sign of b.t) because a GTE vector holds only

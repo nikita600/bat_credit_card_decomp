@@ -25,7 +25,6 @@ typedef struct SkinData {
     SkinBone bones[1];           /* 0x08: runs of numBones bones, each followed by its blends */
 } SkinData;
 
-// UNVERIFIED: not verified by difftest (hand-written render core, checked against the asm by reading only).
 // 0x80022500
 /* Skins the vertices of a mocap model: for every bone the matrix at `mats` (0x20 bytes: rotation, translation) is
  * loaded into the GTE; the bone's vertex run is transformed into the model's x/y (obj + 0x20) and z (obj + 0x5E8)

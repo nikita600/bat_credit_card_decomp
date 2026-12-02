@@ -4,6 +4,22 @@ State of 2026-12-01, commit `7563136`: **51 functions** differ from the original
 
 A failure means "the C and the original behaved differently on some random input". It can be a bug in the C, a limit of the test or a bad test setup. **None of these have been analysed yet.** Both PS1 test images (including the one with everything from C) run in DuckStation, but how many of these functions that play reached is unknown.
 
+## Progress (2026-12-02): all resolved
+
+A full `-n 300` run of all seven modules has no failure. The 9 graphics entries were no bugs of the C: the inner helpers of the
+render core use registers of their own (they are now tested from `RenderPolyCommands`, which runs the whole core), difftest had no
+COP2 (now emulated on the software GTE of the PC port, `tools/difftest_gte.py`) and the inputs were random garbage.
+`DispatchSubdivision` is unused and stays unverified.
+
+Real bugs found on this day: `MuzzleFlashState` (an extra store of `velX`; a muzzle offset of `z / 3` instead of `z / 6`).
+
+Limits of what "passes" means: random inputs are not a proof; the GTE model is the same for both sides, so it shows that the C
+drives the GTE like the original, not that the model is exact; `config/verification/port_verified.txt` still lists far from every
+function (those have no mutation check).
+
+**Unicorn trap:** a memory hook that fires on a store in a branch delay slot makes Unicorn run the first instruction of the branch
+target twice. Use MMIO regions, or stop the run at the first hit.
+
 ## Progress (2026-12-01): 42 resolved, 9 left
 
 The tables below still describe the state of `7563136`; remove nothing from them without updating this section. The resolved

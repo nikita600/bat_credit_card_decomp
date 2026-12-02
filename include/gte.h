@@ -26,6 +26,10 @@
                                           "lw $12, 8(%0)\n\tlw $13, 12(%0)\n\tlw $14, 16(%0)\n\tctc2 $12, $2\n\tctc2 $13, $3\n\tctc2 $14, $4" \
                                           : : "r"(m) : "$12", "$13", "$14", "memory")
 
+/* PsyQ gte_SetTransMatrix(m): loads the translation (three words at m + 0x14) into the control registers 5..7. */
+#define GTE_SET_TRANS(m) __asm__ volatile("lw $12, 20(%0)\n\tlw $13, 24(%0)\n\tctc2 $12, $5\n\tlw $14, 28(%0)\n\tctc2 $13, $6\n\tctc2 $14, $7" \
+                                          : : "r"(m) : "$12", "$13", "$14", "memory")
+
 /* ---- commands ---- */
 #define GTE_RTPS()       __asm__ volatile(".word 0x4A180001")   /* perspective transform of V0 */
 #define GTE_RTPT()       __asm__ volatile(".word 0x4A280030")   /* perspective transform of V0, V1, V2 */
@@ -46,6 +50,7 @@ void Gte_Lwc2(int n, const void *p);
 #define GTE_MFC2(n)      Gte_Mfc2(n)
 #define GTE_CTC2(n, v)   Gte_Ctc2(n, v)
 #define GTE_SET_ROT(m)   Gte_SetRot(m)
+#define GTE_SET_TRANS(m) SetTransMatrix(m)        /* the libgte call does the same */
 
 #define GTE_RTPS()       Gte_Command(0x4A180001)
 #define GTE_RTPT()       Gte_Command(0x4A280030)

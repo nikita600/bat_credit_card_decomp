@@ -26,8 +26,7 @@ GVAR(s16, SpriteCorners, []);                                 /* four SVECTORs (
 GVAR(u8, ViewMatrix, []);                                  /* the matrix the sprite's rotation is multiplied into */
 
 // 0x8002A160
-/* UNVERIFIED: not verified by difftest (Unicorn has no COP2, so the GTE macros cannot run there); written from the asm.
- * Builds a camera-facing textured quad of half size (w, h) at the world position `pos` (the sprite for shadows and
+/* Builds a camera-facing textured quad of half size (w, h) at the world position `pos` (the sprite for shadows and
  * the like): the position relative to the camera (further than 0x4000 in x or z: nothing), the corners of
  * SpriteCorners (+-w, +-h) are rotated by `mat` (the default camera matrix DefaultCameraMatrix when 0) combined with the
  * rotation from the angles `ang`, shifted to the position and projected (RotTransPers4); the quad is queued in the
@@ -191,9 +190,7 @@ void DrawShadowQuad(Actor *o, const s32 *pos, u32 size, const u8 *rgb)
 }
 
 // 0x8002A81C
-/* UNVERIFIED: not verified by difftest (Unicorn has no COP2, so RotTransPers4 and the rotation set-up cannot run there);
- * written from the asm.
- * Queues a textured quad that is the texture rectangle `tex` scaled by `scale` / ONE (centred on the origin), rotated by
+/* Queues a textured quad that is the texture rectangle `tex` scaled by `scale` / ONE (centred on the origin), rotated by
  * the angles `ang` and moved by (0, 0, z), projected by RotTransPers4 (code 0x2C, colour `rgb`, linked at the first slot
  * of the ordering table). The primitive's address (or 0 when the pool is full) goes to *out, which is returned. */
 void *DrawRotatedTexturedQuad(void **out, const s16 *ang, const u8 *rgb, const u8 *tex, int scale, int z)
@@ -230,7 +227,7 @@ void *DrawRotatedTexturedQuad(void **out, const s16 *ang, const u8 *rgb, const u
         MulMatrix2(ViewMatrix, &m);
         GTE_SET_ROT(&m);
         TransMatrix(&m, trans);
-        SetTransMatrix(&m);
+        GTE_SET_TRANS(&m);
         p = (PolyFT4 *)PrimitiveBufferCursor;
         PrimitiveCount++;
         PrimitiveBufferCursor += 0x28;
