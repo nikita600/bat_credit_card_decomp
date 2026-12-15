@@ -27,10 +27,15 @@ Setup
        Batman & Robin (USA) (Track 2).bin     <- CD audio music
        Batman & Robin (USA) (Track 3).bin
 
-   (Track 1 .bin is only needed to extract file_system; it is not read at run
-   time. Tracks 2 and 3 are the music. Without them the game runs silent.)
-3. Double-click run.bat (or start batman.exe from this folder; the working
-   directory must be the folder that contains "disc").
+   The game reads the extracted files from Track 1. Keep the exact filenames
+   shown above for Tracks 2 and 3 or their CD audio will be missing.
+3. Double-click run.bat. Press E for Start on the keyboard.
+
+Updating an existing installation
+---------------------------------
+Close the game and back up saves\ before updating. Extract the new ZIP into
+a separate folder, then copy disc\ and saves\ from your previous installation
+into the folder containing the new batman.exe.
 
 Controls (keyboard)
 -------------------
@@ -59,12 +64,18 @@ Controls (gamepad)
 The first SDL-compatible gamepad works alongside the keyboard. You can plug
 it in or unplug it while the game is running.
 
-Known state
------------
-This is a development build. Known problems: the camera may stop following the player after a
-scripted camera, rare random hangs, some graphics glitches (stray font glyphs,
-no dithering). Please report problems with build\log.txt and build\crash.txt
-(created next to the exe) attached.
+Troubleshooting
+---------------
+* If run.bat cannot find SLUS_003.93, check that it is directly inside
+  disc\file_system\ and that Windows has not added a filename extension.
+* If CD music is missing, check the Track 2 and Track 3 names and location.
+* If SDL2.dll is missing, extract the entire ZIP before starting run.bat.
+
+This development build may hang, show graphics glitches or lose camera
+tracking after a scripted sequence. When reporting a problem, include the
+archive name, the steps to reproduce it and build\log.txt. Include
+build\crash.txt if available. Copy the log before launching again.
+Do not attach game files or disc images.
 
 Files in this archive
 ---------------------
@@ -72,8 +83,9 @@ Files in this archive
   SDL2.dll     SDL 2 (zlib license, https://www.libsdl.org)
   run.bat      launcher, writes build\log.txt
   disc\        put your game files here
-  build\       log and crash report are written here
-  saves\      memory card images (created on first start, see below)
+
+The launcher uses build\ for logs and crash reports. The game creates
+saves\ for memory card images on first start.
 
 Memory card
 -----------

@@ -1,64 +1,46 @@
-# bat_credit_card_decomp
+# Batman & Robin (PS1, 1998)
 
-Unofficial work-in-progress decompilation and reimplementation of a 1998 PlayStation (PS1) game. No assets included, bring your own disc. Unlimited credit limit not included.
+Unofficial decompilation and C reimplementation of *Batman & Robin* for the original PlayStation, with a native Windows port in development.
 
-> **Status:** early stage / work in progress.
-
-## Disclaimer
-
-- This is a fan reverse-engineering project made for research, education and game preservation.
-- It is **not affiliated with, endorsed by, or connected to** the original developers, publishers, or any rights holders. All trademarks and copyrights belong to their respective owners.
-- This repository contains **no game assets, no disc images, no original executables, no proprietary SDK files, and no generated disassembly of the original code**.
-- To use this project you need **your own legally obtained copy** of the original game.
-
-## What this repository is
-
-- Own C source code written while studying the original program (reimplementation; byte-identical output is *not* required).
-- Symbol names and addresses (`config/symbols/symbol_addrs.txt`), splat configuration, linker scripts, and build scripts.
-- Documentation of formats and findings (`docs/`).
-
-Assembly is generated locally from **your** disc at build/setup time and is excluded via `.gitignore`.
-
-## Layout
-
-```
-.
-├── config/            # splat configs for the main EXE and overlays
-│   ├── layout/        # source boundaries and symbol rename map
-│   ├── symbols/       # addresses and names by module
-│   └── verification/  # verified ports
-├── docs/              # workflow, file formats, PC port plans and reports
-├── include/           # headers
-├── platform/pc/       # PC port
-│   ├── src/           # runtime, graphics, I/O, audio and video
-│   ├── resources/     # Windows icon and resource definitions
-│   ├── scripts/       # Windows build, run and package commands
-│   └── release/       # files copied into the release archive
-├── src/               # own C source
-├── tools/             # build, generation and verification commands
-│   ├── analysis/      # layout, SDK and format inspection
-│   ├── codegen/       # PC data and SDK stub generators
-│   └── difftest_cases/ # per-function differential test setups
-├── disc/              # put your own disc image here (ignored by git)
-├── asm/               # generated asm from your disc (ignored by git)
-├── assets/            # extracted assets (ignored by git)
-└── build/             # build output (ignored by git)
-```
+**You need your own legally obtained copy of the US game (SLUS-00393).** No game assets are included. The project is a work in progress. Expect bugs and keep backups of your saves.
 
 ## Getting started
 
-See the [build workflow](docs/workflow.md), [PC port plans](docs/pc_port/README.md), and [reports](docs/reports/README.md).
+| Goal | Where to start |
+| --- | --- |
+| Run a packaged Windows build | Extract the ZIP, [set up your disc files](platform/pc/release/README.txt), then open `run.bat`. |
+| Build the Windows port from source | Follow the [x86 and x64 build guide](docs/pc_port/README.md). |
+| Rebuild and verify the PS1 modules | Follow the [Linux / WSL workflow](docs/workflow.md). |
+| Explore the game data | Browse the [file format reference](docs/file_formats/README.md) and [analysis reports](docs/reports/README.md). |
 
-Short version:
-1. Put your own disc image into `disc/`.
-2. Extract the main executable from the image.
-3. Run splat with the config in `config/` to generate asm locally.
-4. Name functions in `config/symbols/symbol_addrs.txt`, rewrite them in C under `src/`.
+## How the project works
 
-## Related
+The PS1 game loads six overlays alongside its main executable. The project uses two checks to track the reconstruction.
 
-Asset viewers and editing tools live in a separate repository (`bat_credit_card_tools`) so this one stays code-only.
+- **Assembly** — split the seven modules locally with splat, rebuild them and compare each one byte for byte with the original.
+- **C** — compare function behavior against the original MIPS code. The compiler can produce different instructions for equivalent behavior.
+
+The Windows port builds directly from C. It uses SDL2 and reads game data from your extracted disc at runtime. You can build it without running the PS1 tools.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| [src/reimpl](src/reimpl/) | Game code for the main executable and six overlays |
+| [src/data](src/data/) and [src/state](src/state/) | Data definitions, state and linker layouts |
+| [include](include/) | Shared types and module headers |
+| [platform/pc](platform/pc/) | Windows runtime, graphics, audio, input and build scripts |
+| [config](config/) | splat configurations, symbol maps and verification records |
+| [tools](tools/) | Build, analysis, code generation and differential testing tools |
+
+Asset viewers and editors live in the separate `bat_credit_card_tools` repository.
+
+## Disclaimer
+
+This fan project is intended for research, education and game preservation. It is not affiliated with or endorsed by the original developers, publishers or rights holders. All trademarks and copyrights belong to their respective owners.
+
+The repository contains no game assets, disc images, original executables, proprietary SDK files or generated disassembly of the original code. Supply your own legally obtained copy of the game.
 
 ## License
 
-TBD. Own code only; nothing here grants rights to the original game.
+The license for the project's own code is still to be decided. Nothing here grants rights to the original game.

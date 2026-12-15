@@ -1,80 +1,86 @@
-# Workflow
+# PS1 build and verification
 
-## 0. Requirements
-- Python 3 and `splat64` (`pip install splat64[mips]`)
-- Your own disc image of the game (not included in the repo)
-- A tool for extracting files from the image (e.g. `7z`, `mkpsxiso`/`dumpsxiso`, `jpsxdec`)
-- Optional: Ghidra, m2c (mips2c), an emulator with a debugger (DuckStation)
+For the native Windows build, see the [PC port guide](pc_port/README.md). The steps here use Linux or WSL from the repository root.
 
-## 1. Setup
-1. Put the image into `disc/`.
-2. Extract the main executable (name like `SLUS_xxx.xx`) into `disc/` or `build/`.
-3. Fill in `config/splat.yaml` with real values (file name, sha1, load address, size, segments). It currently contains placeholders.
+## Prepare the original files
 
-## 2. Generating asm
+Extract Track 1 from your own US disc (SLUS-00393) into `disc/file_system/`. Keep the original directory structure and filename case. The [Makefile](../Makefile) reads these seven files.
+
+```text
+disc/file_system/
+├── SLUS_003.93
+└── MISC/
+    ├── OVERLAY1.OVL
+    ├── OVERLAY2.OVL
+    ├── OVERLAY3.OVL
+    ├── OVERLAY4.OVL
+    ├── OVERLAY5.OVL
+    └── OVERLAY6.OVL
 ```
-splat split config/splat.yaml
+
+The repository already supplies [main.yaml](../config/main.yaml) and `config/ovl1.yaml` through `config/ovl6.yaml`. If splat reports a hash mismatch, check the disc version and extraction against the corresponding configuration.
+
+## Install the tools
+
+On Debian or Ubuntu with the MIPS cross-toolchain packages available, use a Linux virtual environment. Keep it active for the build and tests.
+
+```sh
+sudo apt install build-essential python3-venv binutils-mipsel-linux-gnu gcc-mipsel-linux-gnu
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install 'splat64[mips]' unicorn z3-solver
 ```
-The output goes into `asm/` and is not committed to git.
 
-## 3. Naming
-- Unknown: `func_<address>`, `D_<address>`, `jtbl_<address>`.
-- Understood: rename in `config/symbols/symbol_addrs.txt`:
-  ```
-  Player_Update = 0x80012345; // type:func
-  ```
-- Put per-function notes in `docs/` or in comments next to the C code.
+The [split script](../tools/split_all.sh) prefers `.venv/Scripts/python` if present. If you already use a Windows virtual environment in this checkout, run the split there and use a separate Linux environment for the MIPS build and tests.
 
-## 4. From asm to C
-1. First draft: m2c / Ghidra.
-2. Refine by hand in `src/`.
-3. Verify behavior in an emulator.
-4. Replace `INCLUDE_ASM` with your own function.
+## Verify the assembly reconstruction
 
-## 5. What not to commit
-See `.gitignore`. Before committing: run `git status` and make sure there are no images, EXEs, assets, `.s` files, or SDK files.
+```sh
+sh tools/split_all.sh
+make check
+```
 
-## 6. File formats
-Write format descriptions (structure, not data) in `docs/file_formats/`.
+Inspect the split output for errors. The script filters progress messages and can finish even if a split failed. It generates local assembly in `asm/`, data in `assets/` and linker files in `build/`. After changing segment boundaries, clear stale generated files for the affected module in `asm/` and `assets/` before splitting again.
 
-## Real PsyQ objects (optional)
+Expect seven byte-for-byte matches, one for `main` and one per overlay. To check a single module, run `make check-main` or, for example, `make check-ovl2`. These targets check the assembly reconstruction only.
 
-The SDK part of the main EXE (`psyq_*` segments) was linked from PsyQ 4.0 libraries. If you own them,
-copy `PSX/LIB/*.LIB` to `psyq/lib/` (git-ignored, never commit it). `make` then calls
-`tools/psyq_objs.py`, which finds each library module in the EXE (relocated words masked), writes an
-ELF object per `psyq_*` segment with real relocations (bytes of modules it could not match are taken
-from the EXE) and `build/psyq_syms.ld` with the addresses of the data symbols they reference.
-`tools/analysis/psyq_match.py` is the read-only report version of the same matching.
+### Optional PsyQ libraries
 
-## C reimplementation
+If you own PsyQ 4.0, placing your `PSX/LIB/*.LIB` files in the ignored `psyq/lib/` directory enables [PsyQ object matching](../tools/psyq_objs.py). The build uses bytes from the executable for unmatched modules and writes `build/psyq_syms.ld` for data references. Without these libraries the build uses the split assembly. See [psyq_match.py](../tools/analysis/psyq_match.py) for a read-only report.
 
-C code lives in `src/reimpl/*.c` and only has to behave like the original, not match it byte for byte.
+## Build and test C functions
 
-* One function per original function, with the original address in a comment (`// 0x8002CA7C`) and the
-  name from `config/symbols/symbol_addrs.txt` (rename it there once the purpose is clear).
-* Declare what the function uses in `include/game.h` (prototypes of callees, `extern` for game data).
-  Data and code that are not understood yet are referred to by their `D_<addr>` / `func_<addr>` names.
-* `make reimpl` (WSL) compiles the C files with the MIPS GCC (`-Os`), links each function at the address of
-  the asm function with the same name and writes it over that function in `build/main_reimpl.bin`.
-  Every other address stays the same, so overlays and pointer tables keep working. A function that is
-  bigger than the original is linked into an overflow area (`0x80180000`, written to `build/main_reimpl.ovf`
-  with `build/main_reimpl.ovf.json`) and its slot gets `j <overflow>; nop`, so a slot needs at least 8 bytes.
-  The build prints `-> overflow` for such functions. New static data is not supported yet: use the existing
-  data symbols. Staying in the slot is still nicer (byte-identical output is skipped by difftest as
-  "identical"), so a few bytes too much can be tuned away per file with
-  `/* cflags: -fno-shrink-wrap -fno-reorder-blocks */` at the top of the C file (see `core_ilist.c`).
-* `make check` still builds the pure asm version and compares it with the disc.
-* `python3 tools/difftest.py` (needs `pip3 install unicorn`) runs the original and the C version of each
-  reimplemented function in an emulator on the same random inputs (arguments, stack, game data). Callees
-  are stubbed and their calls compared, together with the return value, memory writes and callee-saved
-  registers. A reimplementation is accepted when it passes; then verify in the emulator as usual.
+The main executable and overlays have separate targets. For the main executable, run
 
-### PS1 disc files
+```sh
+make reimpl
+python3 tools/difftest.py
+```
 
-Run `make reimpl-files` from WSL or Linux after splitting your own disc. It builds the MIPS C reimplementation
-over the original modules and writes `build/ps1-files/SLUS_003.93` and `build/ps1-files/MISC/OVERLAY1.OVL`
-through `OVERLAY6.OVL`. Use the executable and all six overlays from the same build.
+For overlay 2, run
 
-The PS-X EXE loads the overflow code for every module above the reduced heap, below the original stack reserve.
-The overlay files keep their original sizes and entry offsets. To build a disc image, replace these seven files
-in your own disc layout and preserve the XA/STR sector formats and CD audio tracks.
+```sh
+make reimpl-ovl2
+python3 tools/difftest.py -m ovl2
+```
+
+Use `ovl1` through `ovl6` for other overlays. Append function names to the test command to limit the run. Use `--no-cache` to repeat cached tests or `--no-sym` to skip symbolic equivalence checks.
+
+[reimpl_build.py](../tools/reimpl_build.py) compiles C with MIPS GCC and patches the matching assembly build into `build/<module>_reimpl.bin`. Functions that exceed their original slots use a jump to overflow code. Keep the corresponding `.ovf` and `.ovf.json` files with the test build when present.
+
+[difftest.py](../tools/difftest.py) can use symbolic equivalence and randomized execution in Unicorn. The execution tests compare return values, calls and arguments, memory writes, preserved registers and termination. Most callees are stubbed. Check integration and gameplay separately in a PS1 emulator.
+
+## Prepare files for a PS1 disc
+
+```sh
+make reimpl-files
+```
+
+Use `build/ps1-files/SLUS_003.93` and all six overlays in `build/ps1-files/MISC/` from the same build. The executable loads shared overflow code for the modules. The overlays retain their original sizes and entry offsets. When rebuilding your own disc, preserve the XA/STR sector formats and CD audio tracks.
+
+## Contributing
+
+- Follow the [naming conventions](claude/naming.md). Edit the appropriate `config/symbols/symbol_addrs*.txt` map and regenerate local assembly.
+- Keep the original address and a short English description above each ported function in `src/reimpl/`. Put shared declarations in the owning module header under `include/`.
+- Document file structures in the [format reference](file_formats/README.md). Keep original data local.
+- Check `git status` before committing. Exclude disc images, original executables, extracted assets, generated assembly, SDK files and built binaries.
