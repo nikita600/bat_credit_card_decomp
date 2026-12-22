@@ -32,7 +32,16 @@ int LoadOverlay(OverlayDesc *desc)
         }
     }
 
+#ifdef PLATFORM_PC
+    /* The overlay code is part of the program: the file only supplies data, so it is read into a temporary buffer. */
+    desc->address = Plat_HeapAlloc(PLAT_OVERLAY_FILE_BYTES);
+    if (desc->address == NULL) {
+        PLAT_TRAP();
+    }
     (request->buffer = desc->address);
+#else
+    (request->buffer = desc->address);
+#endif
     if (LoadAsset(request) != 0) {
         AddDebugMessage(DebugAssertTitle);
         AddDebugMessageByKind(DebugFileLineFormat, 1, OverlaySourceName, 0x55, 0);
@@ -43,7 +52,13 @@ int LoadOverlay(OverlayDesc *desc)
 
     DrawSync(0);
 #ifdef PLATFORM_PC
-    Plat_OverlayLoaded(desc);   /* the overlay code is part of the program: only its data comes from the file */
+    if (request->size > PLAT_OVERLAY_FILE_BYTES - 0x800) {
+        PLAT_TRAP();
+    }
+    Plat_OverlayLoaded(desc);
+    request->buffer = NULL;
+    Plat_HeapFree(desc->address);
+    desc->address = NULL;
 #else
     EnterCriticalSection();
     FlushCache();

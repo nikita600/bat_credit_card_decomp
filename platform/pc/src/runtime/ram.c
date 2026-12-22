@@ -1,10 +1,10 @@
-/* PC backend: the memory the game manages itself (overlay load areas, heap) as host buffers, no fixed addresses.
+/* PC backend: the memory the game manages itself, as host buffers, no fixed addresses (docs/pc_port/native_plan.md, N4).
  *
- * - OverlayLoadArea: the 64 KB area of the PS1 at 0x80010000 (map cells, load buffers of OVERLAY4/5/6 at +0x7000 / +0xE000): a plain array.
- * - Arena: the rest of the PS1 RAM above the data (overlay areas of OVERLAY1/2/3, then the heap) as ONE host buffer. The words of the
- *   EXE's OverlayAddressTable are PS1 addresses; at start-up they become pointers into the arena, and the heap top comes from here.
- * - Ordering tables link packets with 24 bit tags, so everything a packet can live in must have an unambiguous low 24 bits: the arena is
- *   placed where its low 24 bits lie outside the program image; Plat_ResolveTag turns a tag into a pointer.
+ * - OverlayLoadArea: the 64 KB map cell table (the PS1 used the same RAM as load buffers of OVERLAY4/5/6): a plain array.
+ * - The game heap is made of ordinary allocations (src/reimpl/core/memory.c), overlay files are read into temporary buffers.
+ * - Packet arena: ordering tables link packets with 24 bit tags, so everything a packet can live in must have an unambiguous low 24 bits.
+ *   The ordering tables and primitive buffers (AllocOrderingTable) come from this small arena, which is placed where its low 24 bits
+ *   lie outside the program image; Plat_ResolveTag turns a tag into a pointer. It goes away with the renderer interface (N5).
  * No game.h here (windows.h). */
 #include <windows.h>
 #include <stdio.h>
@@ -13,9 +13,8 @@
 #include "types.h"
 #include "plat_host.h"
 
-#define RAM_PS1_BASE 0x8008CC90u   /* PS1 address of arena[0]: the first overlay area */
-#define RAM_PS1_END  0x80200000u
-#define HEAP_PS1_TOP 0x801FC000u   /* = HeapAreaEnd - HeapAreaStart with bit 31 in the EXE's data */
+#define PACKET_ARENA_SIZE 0x100000u   /* two display buffers of two lists each need about 0x2B000 bytes */
+#define PACKET_BLOCKS 16
 #define ARENA_DEFAULT_TAG_BASE 0xC00000u
 #define TAG_SPACE_SIZE 0x1000000u
 #define TAG_MASK (TAG_SPACE_SIZE - 1)
@@ -27,6 +26,7 @@ u8 OverlayLoadArea[0x10000] __attribute__((aligned(16)));
 static u8 *Arena;
 static u32 ArenaSize;
 static u32 ArenaTagBase;
+static struct { u32 start; u32 size; } PacketBlocks[PACKET_BLOCKS];   /* used ranges (offsets into the arena), unsorted */
 
 int Plat_RamInit(void)
 {
@@ -40,7 +40,7 @@ int Plat_RamInit(void)
 
     GetSystemInfo(&info);
     alignment = info.dwAllocationGranularity;
-    ArenaSize = (RAM_PS1_END - RAM_PS1_BASE + 0xFFFu) & ~0xFFFu;
+    ArenaSize = PACKET_ARENA_SIZE;
     ArenaTagBase = ARENA_DEFAULT_TAG_BASE;
     if (imageEnd >= TAG_SPACE_SIZE) {
         fprintf(stderr, "the game image does not fit in the 24-bit ordering table range\n");
@@ -73,17 +73,66 @@ int Plat_RamInit(void)
     return 0;
 }
 
-void *Plat_Ps1ToHost(u32 ps1)
+/* First fit in the packet arena (16 byte aligned). NULL when it is full. */
+void *Plat_PacketAlloc(u32 size)
 {
-    if (ps1 >= RAM_PS1_BASE && ps1 < RAM_PS1_END) {
-        return Arena + (ps1 - RAM_PS1_BASE);
+    u32 start = 0;
+    int i;
+    int again;
+
+    size = (size + 15) & ~15u;
+    do {
+        again = 0;
+        for (i = 0; i < PACKET_BLOCKS; i++) {
+            if (PacketBlocks[i].size != 0 && start < PacketBlocks[i].start + PacketBlocks[i].size && PacketBlocks[i].start < start + size) {
+                start = PacketBlocks[i].start + PacketBlocks[i].size;
+                again = 1;
+            }
+        }
+    } while (again);
+    if (start + size > ArenaSize) {
+        return NULL;
+    }
+    for (i = 0; i < PACKET_BLOCKS; i++) {
+        if (PacketBlocks[i].size == 0) {
+            PacketBlocks[i].start = start;
+            PacketBlocks[i].size = size;
+            return Arena + start;
+        }
     }
     return NULL;
 }
 
-u8 *Plat_HeapTop(void)
+void Plat_PacketFree(void *p)
 {
-    return Arena + (HEAP_PS1_TOP - RAM_PS1_BASE);
+    int i;
+
+    for (i = 0; i < PACKET_BLOCKS; i++) {
+        if (PacketBlocks[i].size != 0 && Arena + PacketBlocks[i].start == (u8 *)p) {
+            PacketBlocks[i].size = 0;
+            return;
+        }
+    }
+}
+
+void *Plat_HeapAlloc(unsigned size)
+{
+    return malloc(size);
+}
+
+void Plat_HeapFree(void *p)
+{
+    free(p);
+}
+
+/* A misuse of the game heap (see FreeMemory): the first reports are printed with the code address of the caller. */
+void Plat_HeapError(const char *what, const void *data, const void *caller)
+{
+    static int Reported;
+
+    if (Reported++ < 40) {
+        fprintf(stderr, "[heap] %s: %p (called from %p)\n", what, data, caller);
+    }
 }
 
 /* 24 bit link of an ordering table / packet tag -> pointer. */

@@ -7,8 +7,12 @@ void Plat_PostEvent(unsigned desc, int spec);   /* a host layer completed a requ
 void Plat_Unimplemented(const char *name);   /* logs the first call of an SDK function that has no host implementation yet */
 
 int Plat_RamInit(void);                      /* reserves the arena (platform/pc/src/runtime/ram.c) */
-void *Plat_Ps1ToHost(u32 ps1);               /* PS1 address inside the arena -> host pointer, else NULL */
-u8 *Plat_HeapTop(void);
+void *Plat_PacketAlloc(unsigned size);       /* memory whose address a 24 bit ordering table tag can hold (N5 removes this) */
+void Plat_PacketFree(void *p);
+#define PLAT_OVERLAY_FILE_BYTES 0x80000u            /* the largest overlay file (OVERLAY2.OVL) is 0x48800 bytes */
+void *Plat_HeapAlloc(unsigned size);         /* a block of the game heap / a temporary file buffer (ordinary host memory) */
+void Plat_HeapFree(void *p);
+void Plat_HeapError(const char *what, const void *data, const void *caller);   /* logs a heap misuse of the game */
 u32 *Plat_ResolveTag(u32 tag);               /* 24 bit packet link -> pointer */
 int Plat_InArena(const void *p);
 int Plat_IsReadable(const void *p);

@@ -60,8 +60,17 @@ the overlay machinery, 24 bit ordering table links, blocking `VSync` loops.
       - `python tools/ptr_audit.py --remaining` must report no pointer width warnings and no `uptr` casts.
       Left for later steps: `OtAddress` (include/types.h) puts 24 address bits into ordering table tags, so the image and the arena still
       load at low addresses (N4 / N5). The replays do not cover the whole game.
-- [ ] N4 **Memory**: game heap / slot pools use ordinary allocation where the game does not depend on the 2 MB limit; no arena, no overlay load areas, no overlay loading
-      (everything is linked; "load OVERLAY n" becomes a no-op or a data import).
+- [~] N4 **Memory** (2026-12-22, part 1 done). The game heap is made of ordinary host allocations (`src/reimpl/core/memory.c`, `PLATFORM_PC`): one
+      `malloc` per block, doubly linked list behind `HeapSentinel`, the PS1 heap size kept as a byte budget (`HEAP_BYTES_TOTAL` minus the biggest overlay
+      area in `SizeOverlayAreas`), the same serial / `FreeAgedBlocks` semantics. A released block waits 256 releases in a poisoned quarantine; a second
+      release or a pointer that is not a heap block is logged (`[heap] ...`) and ignored. Overlay files are read into a temporary buffer
+      (`LoadOverlay`, `LoadEntryToBuffer`) and freed after the data import: no overlay areas, no `OverlayAddressTable` addresses on the host
+      (`OVERLAY_AREA_4/5/6` are NULL). The 2 MB arena shrank to a 1 MB packet arena (`Plat_PacketAlloc`, ram.c) that holds only the ordering tables and
+      primitive buffers (`AllocOrderingTable`), because tags still carry 24 address bits (N5 removes it). Replays identical (3,000 frames and 2,200 frames with
+      movies, x86); PS1 modules byte-identical. Found: `CreateVramSlotTable` (vram.c) releases `TextureSlotTable` a second time (the first release is
+      probably the level's `FreeAgedBlocks`); harmless in the original, logged now. Not done: x64 run (no x64 SDL2 in MSYS here), OVERLAY4/5 temporary-buffer
+      path (Batcomputer, minigame) is not covered by the replays, the map cell table is still called `OverlayLoadArea` and still used as a scratch buffer
+      at start-up (`main.c`), `OverlayAddressTable` is still read for the heap size.
 - [ ] N5 **Renderer interface** instead of ordering tables and GPU packets: the game submits primitives to a draw list API; software and GL back ends; resolution / aspect free.
 - [ ] N6 **Frame loop**: blocking `VSync` waits (hints, pause, loading) become state steps of one frame loop; time from the platform.
 - [ ] N7 **Systems**: sound (SPU emulation replaced by a mixer API + CD audio / XA), movies, save files, gamepad, window.

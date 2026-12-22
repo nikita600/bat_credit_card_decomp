@@ -105,8 +105,15 @@
 #define HintLeftRightText (TextStrings[0x96])
 
 /* The OVERLAY4 and OVERLAY6 load areas within the shared overlay buffer. */
+#ifdef PLATFORM_PC
+#define OVERLAY_AREA_6 NULL   /* the host reads the file into a temporary buffer (LoadEntryToBuffer) */
+#define OVERLAY_AREA_4 NULL
+#define OVERLAY_AREA_5 NULL
+#else
 #define OVERLAY_AREA_6 (OverlayLoadArea + 0x7000)
 #define OVERLAY_AREA_4 (OverlayLoadArea + 0xE000)
+#define OVERLAY_AREA_5 OverlayLoadArea
+#endif
 
 /* A loaded message file and its range in a string table. */
 typedef struct StringSlot {
@@ -944,6 +951,9 @@ typedef struct MemBlk {
     u16 pad06;
     struct MemBlk *next;         /* 0x08 */
     u8 unk0C;                    /* read by GetBlockSize */
+#ifdef PLATFORM_PC
+    struct MemBlk *prev;         /* host heap: every block is its own allocation, the list is doubly linked */
+#endif
 } MemBlk;
 
 typedef struct Matrix {

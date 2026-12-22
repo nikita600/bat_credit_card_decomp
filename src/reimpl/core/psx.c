@@ -112,6 +112,14 @@ void ClearOrderingTables(void)
     PrimitiveBufferEnd = DrawingBuffer->slots[4]->primEnd;
 }
 
+#ifdef PLATFORM_PC
+#define FREE_OT_BUFFER(p) Plat_PacketFree(p)
+/* The PS1 heap size behind the overlay areas: HeapAreaEnd - HeapAreaStart (0x801FC000) minus the start of the first overlay area. */
+#define HEAP_BYTES_TOTAL (0x801FC000u - 0x8008CC90u)
+#else
+#define FREE_OT_BUFFER(p) FreeAlignedMemory(p)
+#endif
+
 // 0x8002D4E0
 /* Resolves the imported load addresses for the three overlay slots. */
 void SetupOverlays(void)
@@ -120,7 +128,7 @@ void SetupOverlays(void)
 
     do {
 #ifdef PLATFORM_PC
-        OverlayDescriptors[i].address = Plat_Ps1ToHost(OverlayAddressTable[i * 2]);
+        OverlayDescriptors[i].address = NULL;   /* the file is read into a temporary buffer by LoadOverlay */
 #else
         OverlayDescriptors[i].address = (u8 *)OverlayAddressTable[i * 2];
 #endif
@@ -147,7 +155,9 @@ void SizeOverlayAreas(void)
     u32 which = 0;
     u32 i;
     u32 size;
+#ifndef PLATFORM_PC
     u8 *heapStart;
+#endif
 
     for (i = 0; i < 3; i++) {
         size = (OverlayAddressTable[i * 2 + 1] - OverlayAddressTable[i * 2] + 0x7FF) & -0x800;
@@ -161,11 +171,13 @@ void SizeOverlayAreas(void)
         OverlayAddressTable[i * 2 + 1] = OverlayAddressTable[i * 2] + biggest;
     }
     heapStart = (u8 *)OverlayAddressTable[which * 2 + 1];
-#else
+#elif !defined(PLATFORM_PC)
     heapStart = OverlayDescriptors[which].address + biggest;
 #endif
 #ifdef PLATFORM_PC
-    InitMemoryHeap(heapStart, Plat_HeapTop() - heapStart);
+    /* The host heap keeps the size of the PS1 one (the game is tuned to it): HEAP_BYTES_TOTAL minus the biggest overlay area. */
+    (void)which;
+    InitMemoryHeap(NULL, HEAP_BYTES_TOTAL - biggest);
 #else
     InitMemoryHeap(heapStart, (u8 *)HEAP_TOP_ADDRESS - heapStart);
 #endif
@@ -188,7 +200,11 @@ void SetDefaultScreenOffset(void)
  * Returns NULL when out of memory. */
 OtBuf *AllocOrderingTable(int count, int size)
 {
+#ifdef PLATFORM_PC
+    OtBuf *b = Plat_PacketAlloc(sizeof(*b) + count * sizeof(*b->ot) + size);   /* tags hold 24 address bits: see ram.c */
+#else
     OtBuf *b = AllocAlignedMemory(sizeof(*b) + count * sizeof(*b->ot) + size);
+#endif
 
     if (b == NULL) {
         return NULL;
@@ -316,11 +332,11 @@ void FreeDisplayBuffers(void)
 
     for (i = 0; i < 8; i++) {
         if (DisplayBuffers[0].slots[i] != 0) {
-            FreeAlignedMemory(DisplayBuffers[0].slots[i]);
+            FREE_OT_BUFFER(DisplayBuffers[0].slots[i]);
             DisplayBuffers[0].slots[i] = 0;
         }
         if (DisplayBuffers[1].slots[i] != 0) {
-            FreeAlignedMemory(DisplayBuffers[1].slots[i]);
+            FREE_OT_BUFFER(DisplayBuffers[1].slots[i]);
             DisplayBuffers[1].slots[i] = 0;
         }
     }

@@ -39,18 +39,37 @@ int StoreFirstWordChunkHandler(const u8 *data, const char *id, u32 size, uptr ar
 /* Loads an asset into the specified buffer and prepares host overlay entry points. Returns the buffer or 0 on failure. */
 void *LoadEntryToBuffer(AssetEntry *entry, void *buffer)
 {
+#ifdef PLATFORM_PC
+    /* The overlay code is part of the program: the file only supplies data, so it is read into a temporary buffer. */
+    void *file = Plat_HeapAlloc(PLAT_OVERLAY_FILE_BYTES);
+
+    (void)buffer;
+    if (file == NULL) {
+        return 0;
+    }
+    entry->buffer = file;
+    if (LoadAsset(entry) || entry->size > PLAT_OVERLAY_FILE_BYTES - 0x800) {
+        entry->buffer = NULL;
+        Plat_HeapFree(file);
+        return 0;
+    }
+    if (!Plat_OverlayAssetLoaded(entry, file)) {
+        entry->flags &= ~1;
+        entry->buffer = NULL;
+        Plat_HeapFree(file);
+        PLAT_TRAP();
+        return 0;
+    }
+    entry->buffer = NULL;
+    Plat_HeapFree(file);
+    return entry;   /* only tested against 0: the host calls the overlay functions directly */
+#else
     (entry->buffer = buffer);
     if (LoadAsset(entry)) {
         return 0;
     }
-#ifdef PLATFORM_PC
-    if (!Plat_OverlayAssetLoaded(entry, buffer)) {
-        entry->flags &= ~1;
-        PLAT_TRAP();
-        return 0;
-    }
-#endif
     return buffer;
+#endif
 }
 
 // 0x8002DDE8

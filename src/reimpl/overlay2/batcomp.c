@@ -359,7 +359,7 @@ int GetCursorStep(int a, u32 b)
 void RunOverlay5(u32 level)
 {
     EnableStickAsDpad();
-    if (OVL_LOAD(Overlay5FunctionTable, &AssetTable[ASSET_OVERLAY5], OverlayLoadArea) != NULL) {
+    if (OVL_LOAD(Overlay5FunctionTable, &AssetTable[ASSET_OVERLAY5], OVERLAY_AREA_5) != NULL) {
         OVL_CALL(Overlay5FunctionTable, BATCOMP_INIT, InitBatComputer)((u16)level);
     }
 }
